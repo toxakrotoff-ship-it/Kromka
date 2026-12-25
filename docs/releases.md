@@ -4,7 +4,7 @@
 
 ## Подготовка
 
-1. Увеличь **оба** значения в `Info.plist`. Например, после версии 2.1.0 (сборка 17) можно выпустить 2.1.1 (сборка 18). Sparkle сравнивает `CFBundleVersion`, а Homebrew использует `CFBundleShortVersionString`.
+1. Увеличь **оба** значения в `Resources/Info.plist`. Например, после версии 2.1.0 (сборка 17) можно выпустить 2.1.1 (сборка 18). Sparkle сравнивает `CFBundleVersion`, а Homebrew использует `CFBundleShortVersionString`.
 2. Проверь изменения, тесты и чистоту рабочей копии. Для публикации нужен Mac с Xcode, GitHub CLI и доступом к ключу релизов Sparkle в Связке ключей. Имя учётной записи — `toxakrotoff-ship-it.Kromka.Releases`.
 3. Из корня проекта выполни команды ниже. В первый раз скрипт скачает дистрибутив Sparkle с GitHub, сверит SHA-256 и сохранит его в `build/deps`. При запросе macOS проверь, что за доступом к ключу обращаются утилиты Sparkle `generate_appcast` и `sign_update`.
 
@@ -20,7 +20,7 @@
 Сначала отправь проверенный коммит в main. Из корня проекта создай тег и черновик выпуска. Перед запуском подготовь описание в `build/release-notes.md`.
 
 ```sh
-version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
 tag="v$version"
 dir="build/releases/$version"
 git tag -a "$tag" -m "Кромка $version"

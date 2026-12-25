@@ -12,18 +12,18 @@ mkdir -p build
 # Synced folders can add FinderInfo to unsigned bundles and break codesign.
 temp=$(mktemp -d "${TMPDIR:-/tmp}/Kromka.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT
-minimum=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
+minimum=$(plutil -extract LSMinimumSystemVersion raw Resources/Info.plist)
 flags=(-swift-version 5 -module-cache-path "$PWD/build/cache")
-core=(Core.swift Workspace.swift Appearance.swift MediaInfo.swift Quota.swift Runtime.swift Outages.swift Alerts.swift)
-sources=("${core[@]}" Model.swift BoardViews.swift TaskViews.swift Clips.swift Tools.swift Playback.swift
-         Effects.swift Limits.swift Meters.swift Faces.swift Deadlines.swift StyleViews.swift Panel.swift App.swift)
+# Keep test and release entry points out of ordinary builds.
+core=(Sources/Core/**/*.swift)
+sources=("${core[@]}" Sources/App/**/*.swift)
 
-plutil -lint Info.plist
-swiftc "${flags[@]}" -target "$native-apple-macos$minimum" "${core[@]}" Tests.swift -o "$temp/tests"
+plutil -lint Resources/Info.plist
+swiftc "${flags[@]}" -target "$native-apple-macos$minimum" "${core[@]}" Tests/Unit/**/*.swift -o "$temp/tests"
 "$temp/tests"
 
 if [[ "${1:-}" == --qa ]]; then
-    swiftc "${flags[@]}" -target "$native-apple-macos$minimum" -D QA "${sources[@]}" Checks.swift -o "$temp/check"
+    swiftc "${flags[@]}" -target "$native-apple-macos$minimum" -D QA "${sources[@]}" Tests/UI/**/*.swift -o "$temp/check"
     mkdir -p build/qa
     "$temp/check" "$PWD/build/qa/preview.png"
     exit
@@ -31,10 +31,10 @@ fi
 
 bundle="$temp/Кромка.app"
 mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$temp/Kromka.iconset"
-swiftc "${flags[@]}" Icon.swift -o "$temp/icon"
+swiftc "${flags[@]}" scripts/Icon.swift -o "$temp/icon"
 "$temp/icon" "$temp/Kromka.iconset"
 iconutil -c icns "$temp/Kromka.iconset" -o "$bundle/Contents/Resources/Kromka.icns"
-cp -X Info.plist "$bundle/Contents/"
+cp -X Resources/Info.plist "$bundle/Contents/"
 cp -X LICENSE "$bundle/Contents/Resources/"
 
 if [[ "${1:-}" == --release ]]; then
@@ -43,7 +43,7 @@ if [[ "${1:-}" == --release ]]; then
     ditto --norsrc --noextattr "$temp/deps/Sparkle.framework" "$bundle/Contents/Frameworks/Sparkle.framework"
     cp -X "$temp/deps/LICENSE" "$bundle/Contents/Resources/Sparkle-LICENSE"
     flags+=(-D KROMKA_RELEASE -F "$temp/deps" -framework Sparkle -Xlinker -rpath -Xlinker "@executable_path/../Frameworks")
-    sources+=(Updates.swift)
+    sources+=(Sources/Updates/**/*.swift)
 fi
 
 binaries=()

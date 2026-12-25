@@ -4,7 +4,7 @@ set -euo pipefail
 cd "${0:A:h:h}"
 app="build/Кромка.app"
 plist="$app/Contents/Info.plist"
-version=$(plutil -extract CFBundleShortVersionString raw Info.plist)
+version=$(plutil -extract CFBundleShortVersionString raw Resources/Info.plist)
 account=toxakrotoff-ship-it.Kromka.Releases
 repo=https://github.com/toxakrotoff-ship-it/Kromka
 zip=Kromka-macOS-universal.zip
@@ -12,7 +12,7 @@ out="$PWD/build/releases/$version"
 tmp=$(mktemp -d "${TMPDIR:-/tmp}/Kromka-package.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
 
-cmp Info.plist "$plist"
+cmp Resources/Info.plist "$plist"
 test -d "$app/Contents/Frameworks/Sparkle.framework"
 for arch in arm64 x86_64; do
     lipo "$app/Contents/MacOS/Kromka" -verify_arch "$arch"
