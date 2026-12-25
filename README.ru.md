@@ -4,7 +4,7 @@
 
 Кромка — боковая панель для macOS. Подведи курсор к середине левого края экрана, чтобы открыть проект, посмотреть ближайшие встречи или проверить, какие коммиты пора отправить. Уведи курсор — панель скроется. Её также можно открыть из строки меню.
 
-[**Скачать для Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Установка](#установка) · [Руководство](docs/guide.ru.md) · [Релизы и SHA-256](https://github.com/toxakrotoff-ship-it/Kromka/releases)
+[**Скачать для Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Установка](#установка) · [Руководство](https://toxakrotoff-ship-it.github.io/Kromka/guide/ru/) · [Релизы и SHA-256](https://github.com/toxakrotoff-ship-it/Kromka/releases)
 
 <a href="https://toxakrotoff-ship-it.github.io/Kromka/?lang=ru"><img src="docs/tasks.png" width="31%" alt="Главная со встречами и задачами"> <img src="docs/tools.png" width="31%" alt="Инструменты с буфером обмена и статусом проектов"> <img src="docs/clock.png" width="31%" alt="Настройки часов"></a>
 
@@ -90,7 +90,7 @@ open -R "build/Кромка.app"
 | `./build.command --qa` | Оконный тест в активной графической сессии, снимки в `build/qa/` |
 | `KROMKA_SIGN_IDENTITY="Apple Development" ./build.command` | Подпись своим сертификатом из связки ключей, если он есть |
 
-Обычная и универсальная сборки из исходников работают без Sparkle. Это сохраняет локальные изменения при выходе нового релиза. [Как подготовить подписанное обновление](docs/releases.md).
+Обычная и универсальная сборки из исходников работают без Sparkle. Это сохраняет локальные изменения при выходе нового релиза. [Как подготовить подписанное обновление](https://toxakrotoff-ship-it.github.io/Kromka/guide/ru/releases.html).
 
 Для оконной проверки оставь левый край экрана свободным. Тест работает с демонстрационными задачами и встречами. В снимки могут попасть локальные показатели, названия устройств и сведения о воспроизведении. Проверяй их перед публикацией.
 

@@ -73,3 +73,11 @@ footer a:last-child { margin-left: auto }
   .download { padding: 12px 14px; font-size: .96rem }
   footer a:last-child { margin-left: 0 }
 }
+@media (max-width: 420px) {
+  header { gap: 10px }
+  header .github svg { display: none }
+  header .github { padding: 6px }
+}
+@media (max-width: 350px) {
+  header .brand span { display: none }
+}

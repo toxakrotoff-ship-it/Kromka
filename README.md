@@ -4,7 +4,7 @@
 
 Kromka is a native macOS sidebar. Hover halfway down the left edge of your screen to open a project, see your next meeting or check for unpushed commits. Move the pointer away and the panel hides. You can also open it from the menu bar.
 
-[**Download for Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Install](#installation) · [User guide](docs/guide.en.md) · [Releases and checksums](https://github.com/toxakrotoff-ship-it/Kromka/releases)
+[**Download for Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Install](#installation) · [User guide](https://toxakrotoff-ship-it.github.io/Kromka/guide/en/) · [Releases and checksums](https://github.com/toxakrotoff-ship-it/Kromka/releases)
 
 [![Kromka Home and Tools with sample data](docs/preview.jpg)](https://toxakrotoff-ship-it.github.io/Kromka/?lang=en)
 
@@ -101,7 +101,7 @@ The script runs tests, generates the icon, builds for your Mac and verifies the 
 | `./build.command --qa` | Run window tests in an active desktop session and save screenshots to `build/qa/`. |
 | `KROMKA_SIGN_IDENTITY="Apple Development" ./build.command` | Sign with your development certificate if available in Keychain. |
 
-Default and `--universal` builds omit Sparkle so an automatic release update cannot replace your local changes. See [Publishing a signed release](docs/releases.en.md).
+Default and `--universal` builds omit Sparkle so an automatic release update cannot replace your local changes. See [Publishing a signed release](https://toxakrotoff-ship-it.github.io/Kromka/guide/en/releases.html).
 
 Keep the left edge of the screen clear for window tests. The tests use sample tasks and events. **Review screenshots before sharing** as they can include local metrics, device names and playback details.
 

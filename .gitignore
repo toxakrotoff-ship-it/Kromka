@@ -13,3 +13,5 @@
 DerivedData/
 xcuserdata/
 .codegraph/
+
+/scripts/guides/node_modules/

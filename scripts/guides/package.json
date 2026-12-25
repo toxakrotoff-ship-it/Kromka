@@ -1,0 +1,12 @@
+{
+  "name": "kromka-guides",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "test": "node build.js --check"
+  },
+  "devDependencies": {
+    "marked": "17.0.5"
+  }
+}
