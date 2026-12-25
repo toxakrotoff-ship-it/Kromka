@@ -94,17 +94,17 @@ enum SectionID: String, Codable, CaseIterable {
     case clipboard, git, ssh, web, devices
     var label: String {
         switch self {
-        case .clipboard: return "Буфер обмена"
-        case .git: return "Статус проектов"
+        case .clipboard: return tr("Буфер обмена")
+        case .git: return tr("Статус проектов")
         case .ssh: return "SSH"
-        case .web: return "Сайты"
-        case .devices: return "Устройства"
-        case .apps: return "Приложения"
-        case .folders: return "Проекты"
-        case .player: return "Плеер"
-        case .calendar: return "Календарь"
-        case .tasks: return "Задачи"
-        case .metrics: return "Нагрузка Mac"
+        case .web: return tr("Сайты")
+        case .devices: return tr("Устройства")
+        case .apps: return tr("Приложения")
+        case .folders: return tr("Проекты")
+        case .player: return tr("Плеер")
+        case .calendar: return tr("Календарь")
+        case .tasks: return tr("Задачи")
+        case .metrics: return tr("Нагрузка Mac")
         case .limits: return "Codex / ChatGPT"
         }
     }

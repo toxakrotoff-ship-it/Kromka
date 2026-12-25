@@ -36,19 +36,19 @@ struct Limits: View {
                 Image(systemName: "gauge.with.dots.needle.50percent").foregroundStyle(accent)
                 Text("Codex / ChatGPT").fontWeight(.semibold)
                 Spacer()
-                if store.stale { Text("Нет связи").foregroundStyle(.orange).font(.caption) }
+                if store.stale { Text(tr("Нет связи")).foregroundStyle(.orange).font(.caption) }
                 if let date = store.updated {
                     Text(date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
-                        .help(date.formatted(date: .abbreviated, time: .shortened))
+                        .help(date.formatted(.dateTime.locale(Localization.shared.locale)))
                 }
                 Button {
                     store.refresh(manual: true)
                 } label: {
                     Image(systemName: "arrow.clockwise").frame(width: 23, height: 22)
-                }.disabled(store.loading).help("Обновить лимит").accessibilityLabel("Обновить лимит")
+                }.disabled(store.loading).help(tr("Обновить лимит")).accessibilityLabel(tr("Обновить лимит"))
             }
             if store.windows.isEmpty {
-                Text(store.loading ? "Проверяю остаток…" : "Нет данных. Проверь вход в Codex CLI.")
+                Text(store.loading ? tr("Проверяю остаток…") : tr("Нет данных. Проверь вход в Codex CLI."))
                     .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.secondary).font(.caption)
             }
             ForEach(store.windows) { row in
@@ -58,16 +58,21 @@ struct Limits: View {
                     Text(row.window)
                     if size != .small, let reset = row.reset {
                         Text(
-                            "·  сброс "
+                            tr("·  сброс ")
                                 + reset.formatted(
                                     .dateTime.day().month(.abbreviated).hour().minute().locale(
-                                        Locale(identifier: "ru_RU")))
+                                        Localization.shared.locale))
                         )
                         .foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
-                    Text("Осталось " + row.remaining.formatted(.number.precision(.fractionLength(0...1))) + "%")
-                        .foregroundStyle(color).fontWeight(.semibold)
+                    Text(
+                        tr(
+                            "Осталось %@%%",
+                            row.remaining.formatted(
+                                .number.precision(.fractionLength(0...1)).locale(Localization.shared.locale)))
+                    )
+                    .foregroundStyle(color).fontWeight(.semibold)
                 }.font(.system(size: 11.5)).minimumScaleFactor(0.85)
                 GeometryReader { g in
                     Capsule().fill(.white.opacity(0.13))
@@ -76,6 +81,6 @@ struct Limits: View {
             }
         }.padding(.horizontal, 12).padding(.vertical, size.pick(5, 9, 15))
             .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
-            .help("Лимиты аккаунта ChatGPT из Codex CLI. Время справа — последняя проверка.")
+            .help(tr("Лимиты аккаунта ChatGPT из Codex CLI. Время справа — последняя проверка."))
     }
 }

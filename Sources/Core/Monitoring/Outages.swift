@@ -30,10 +30,11 @@ struct ResourceNotice {
         let content = UNMutableNotificationContent()
         let names = ids.map(ResourceCheck.name)
         if ids.count == 1 {
-            content.title = (down ? "Нет доступа · " : "Снова доступен · ") + names[0]
-            content.body = reasons[ids[0]].map { "Две проверки подряд · " + $0 } ?? "Проверка прошла успешно"
+            content.title = (down ? tr("Нет доступа · ") : tr("Снова доступен · ")) + names[0]
+            content.body =
+                reasons[ids[0]].map { tr("Две проверки подряд · ") + tr($0) } ?? tr("Проверка прошла успешно")
         } else {
-            content.title = (down ? "Недоступны ресурсы · " : "Доступ восстановлен · ") + String(ids.count)
+            content.title = (down ? tr("Недоступны ресурсы · ") : tr("Доступ восстановлен · ")) + String(ids.count)
             content.body = names.joined(separator: ", ")
         }
         if down { content.sound = .default }

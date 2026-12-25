@@ -165,7 +165,8 @@ struct EffectControls: View {
                 }
             }
             HStack(spacing: 2) {
-                ForEach(Array(["Стекло", "Движение", "Плеер", "Mac"].enumerated()), id: \.offset) { index, name in
+                ForEach(Array([tr("Стекло"), tr("Движение"), tr("Плеер"), "Mac"].enumerated()), id: \.offset) {
+                    index, name in
                     Button {
                         page = index
                     } label: {
@@ -177,19 +178,19 @@ struct EffectControls: View {
                     }
                 }
             }.padding(2).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
-            if reduce { Text("В macOS включено уменьшение движения").font(.caption).foregroundStyle(.secondary) }
+            if reduce { Text(tr("В macOS включено уменьшение движения")).font(.caption).foregroundStyle(.secondary) }
             if page == 0 {
-                option("Блик за курсором", $fx.shine)
-                option("Фон в цвет обложки", $fx.artTint)
-                slider("Подсветка", $fx.glow, 0...1, "%")
-                slider("Скругление", $fx.radius, 12...36, " пт")
-                slider("Интервалы", $fx.gap, 5...18, " пт")
+                option(tr("Блик за курсором"), $fx.shine)
+                option(tr("Фон в цвет обложки"), $fx.artTint)
+                slider(tr("Подсветка"), $fx.glow, 0...1, "%")
+                slider(tr("Скругление"), $fx.radius, 12...36, tr(" пт"))
+                slider(tr("Интервалы"), $fx.gap, 5...18, tr(" пт"))
             } else if page == 1 {
-                option("Увеличение иконок", $fx.zoom)
-                option("Пружина при открытии", $fx.spring)
-                option("Плавная высота", $fx.resize)
-                option("Отметка выполненных задач", $fx.complete)
-                option("Перелистывание цифр", $fx.digits)
+                option(tr("Увеличение иконок"), $fx.zoom)
+                option(tr("Пружина при открытии"), $fx.spring)
+                option(tr("Плавная высота"), $fx.resize)
+                option(tr("Отметка выполненных задач"), $fx.complete)
+                option(tr("Перелистывание цифр"), $fx.digits)
                 HStack(spacing: 8) {
                     ForEach(["folder.fill", "paperplane.fill", "terminal.fill", "music.note"], id: \.self) { icon in
                         Image(systemName: icon)
@@ -204,35 +205,36 @@ struct EffectControls: View {
                 Button {
                     Model.accessibilitySettings()
                 } label: {
-                    Label("Открыть универсальный доступ", systemImage: "arrow.up.forward.app")
+                    Label(tr("Открыть универсальный доступ"), systemImage: "arrow.up.forward.app")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(tint).frame(height: 27)
                 }
-                option("Обложка или превью", $fx.cover)
-                option("Размытый фон плеера", $fx.blur)
-                option("Эквалайзер", $fx.equalizer)
-                option("Перемотка по клику", $fx.seek)
-                option("Плавная смена трека", $fx.dissolve)
-                option("Бегущая строка при наведении", $fx.marquee)
+                option(tr("Обложка или превью"), $fx.cover)
+                option(tr("Размытый фон плеера"), $fx.blur)
+                option(tr("Эквалайзер"), $fx.equalizer)
+                option(tr("Перемотка по клику"), $fx.seek)
+                option(tr("Плавная смена трека"), $fx.dissolve)
+                option(tr("Бегущая строка при наведении"), $fx.marquee)
                 HStack(spacing: 10) {
                     if fx.cover {
                         Image(systemName: "music.note").frame(width: 34, height: 34).background(
                             tint.opacity(0.22), in: RoundedRectangle(cornerRadius: 9))
                     }
                     TrackTitle(
-                        value: "Кромка  ·  Предпросмотр длинного названия трека", marquee: live && !reduce && fx.marquee
+                        value: tr("Кромка  ·  Предпросмотр длинного названия трека"),
+                        marquee: live && !reduce && fx.marquee
                     )
                     if fx.equalizer && live && !reduce { Equalizer(tint: tint) }
                 }.padding(10).background(tint.opacity(fx.blur ? 0.16 : 0.04), in: RoundedRectangle(cornerRadius: 12))
             } else {
-                Picker("Вид", selection: $fx.chart) {
-                    ForEach(ChartMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                Picker(tr("Вид"), selection: $fx.chart) {
+                    ForEach(ChartMode.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
                 }.pickerStyle(.segmented)
                 Footer(metrics: metrics, mint: tint, fx: fx, live: live && !reduce, open: {})
                     .allowsHitTesting(false)
-                option("Цвет по нагрузке", $fx.warnings)
-                option("Подсказки на графиках", $fx.hints)
-                option("Заряд батареи", $fx.battery)
-                option("Анимация зарядки", $fx.chargePulse).disabled(!fx.battery)
+                option(tr("Цвет по нагрузке"), $fx.warnings)
+                option(tr("Подсказки на графиках"), $fx.hints)
+                option(tr("Заряд батареи"), $fx.battery)
+                option(tr("Анимация зарядки"), $fx.chargePulse).disabled(!fx.battery)
             }
         }.padding(.horizontal, 3)
     }

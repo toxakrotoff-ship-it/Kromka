@@ -42,7 +42,7 @@ struct ToolWidget: View {
                 Text(section.label).fontWeight(.semibold)
                 Spacer()
                 if (section == .web && !store.endpoints.monitor) || (section == .ssh && !store.endpoints.sshMonitor) {
-                    Image(systemName: "pause.fill").font(.caption).help("Только ручная проверка")
+                    Image(systemName: "pause.fill").font(.caption).help(tr("Только ручная проверка"))
                 }
                 if section == .ssh, let date = store.servers.values.map(\.checked).max() {
                     Text(date, style: .time).font(.caption).foregroundStyle(.secondary)
@@ -54,14 +54,15 @@ struct ToolWidget: View {
                     store.reload(section, paths: paths, force: true)
                 } label: {
                     Image(systemName: busy ? "ellipsis" : "arrow.clockwise").frame(width: 23, height: 22)
-                }.help(section == .git ? "Обновить локальные данные Git без запроса к серверу" : "Обновить").disabled(
-                    busy)
+                }.help(section == .git ? tr("Обновить локальные данные Git без запроса к серверу") : tr("Обновить"))
+                    .disabled(
+                        busy)
                 if section != .devices {
                     Button {
                         config.toggle()
                     } label: {
                         Image(systemName: "slider.horizontal.3").frame(width: 23, height: 22)
-                    }.help("Настроить").popover(isPresented: $config) {
+                    }.help(tr("Настроить")).popover(isPresented: $config) {
                         setup.padding(14).frame(width: 300).preferredColorScheme(.dark)
                     }.onChange(of: config) { _, value in m.modal = value }
                         .onDisappear { if config { m.modal = false } }
@@ -70,10 +71,11 @@ struct ToolWidget: View {
             if data.isEmpty {
                 Text(
                     busy
-                        ? "Обновляю…"
+                        ? tr("Обновляю…")
                         : section == .devices
-                            ? "Нет подключённых устройств"
-                            : section == .git ? "Добавь папку на главном экране" : "Настрой список через ползунки"
+                            ? tr("Нет подключённых устройств")
+                            : section == .git
+                                ? tr("Добавь папку на главном экране") : tr("Настрой список через ползунки")
                 )
                 .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -97,8 +99,10 @@ struct ToolWidget: View {
                 }
             }
             if data.count > count {
-                Button(expanded ? "Свернуть список" : "Ещё \(data.count - count)") { expanded.toggle() }
-                    .font(.caption).foregroundStyle(tint)
+                Button(expanded ? tr("Свернуть список") : tr("Ещё %@", String(data.count - count))) {
+                    expanded.toggle()
+                }
+                .font(.caption).foregroundStyle(tint)
             }
         }.padding(.horizontal, 11).padding(.vertical, size.pick(6, 9, 12))
             .background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))
@@ -116,28 +120,30 @@ struct ToolWidget: View {
         let ssh = m.shows(.ssh) ? store.servers[name] : nil
         let service: (label: String, color: Color, detail: String)? = {
             if let host {
-                let kind = host.hasPrefix("pwa:") ? "PWA" : (host.hasPrefix("api.") ? "API" : "Сайт")
-                guard let status else { return ("\(kind) · нет данных", .secondary, host) }
-                let detail = "\(host) · HTTP \(status.status) · \(status.ms) мс"
-                if !status.up { return ("\(kind) · сбой", .red, status.issue ?? detail) }
+                let kind = host.hasPrefix("pwa:") ? "PWA" : (host.hasPrefix("api.") ? "API" : tr("Сайт"))
+                guard let status else { return (tr("%@ · нет данных", kind), .secondary, host) }
+                let detail = tr("%@ · HTTP %@ · %@ мс", host, String(status.status), String(status.ms))
+                if !status.up { return (tr("%@ · сбой", kind), .red, status.issue.map { tr($0) } ?? detail) }
                 if let days = status.days, days <= 7 {
-                    return ("TLS · \(days) дн.", .orange, "\(detail)\nИстекает сертификат")
+                    return (tr("TLS · %@ дн.", String(days)), .orange, tr("%@\nИстекает сертификат", detail))
                 }
-                return ("\(kind) доступен", tint, detail)
+                return (tr("%@ доступен", kind), tint, detail)
             }
             if let ssh {
                 return (
-                    ssh.reachable ? "SSH доступен" : "SSH · сбой", ssh.reachable ? tint : .red,
-                    "Порт SSH · \(name) · \(ssh.ms) мс"
+                    ssh.reachable ? tr("SSH доступен") : tr("SSH · сбой"), ssh.reachable ? tint : .red,
+                    tr("Порт SSH · %@ · %@ мс", name, String(ssh.ms))
                 )
             }
             return nil
         }()
-        let gitLabel = repo?.changesLabel ?? (busy ? "Проверка…" : "Нет Git")
+        let gitLabel = repo?.changesLabel ?? (busy ? tr("Проверка…") : tr("Нет Git"))
         let tooltip = [
-            repo.map { "Ветка \($0.branch)" }, repo?.commit,
-            repo.map { $0.changes == 0 ? "Рабочая папка без изменений" : "Ещё не в коммите · \($0.changesLabel)" },
-            repo?.syncLabel, repo?.syncLabel == nil ? nil : "По данным последнего обновления удалённой ветки",
+            repo.map { tr("Ветка %@", $0.branch) }, repo?.commit,
+            repo.map {
+                $0.changes == 0 ? tr("Рабочая папка без изменений") : tr("Ещё не в коммите · %@", $0.changesLabel)
+            },
+            repo?.syncLabel, repo?.syncLabel == nil ? nil : tr("По данным последнего обновления удалённой ветки"),
             service?.detail,
         ].compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: "\n")
         return Button {
@@ -162,7 +168,7 @@ struct ToolWidget: View {
                             .lineLimit(1).minimumScaleFactor(0.85)
                     }
                     if size == .large {
-                        Text("Ветка " + repo.branch).font(.system(size: 10.5, design: .monospaced)).lineLimit(1)
+                        Text(tr("Ветка ") + repo.branch).font(.system(size: 10.5, design: .monospaced)).lineLimit(1)
                             .truncationMode(.middle)
                         if !repo.commit.isEmpty {
                             Text(repo.commit).foregroundStyle(.secondary).font(.caption).lineLimit(1)
@@ -183,36 +189,45 @@ struct ToolWidget: View {
                     Text(SiteProbe.label(host)).lineLimit(1).truncationMode(.middle)
                     Spacer(minLength: 0)
                     if let s = state {
-                        Text(s.issue != nil || s.status == 0 ? "Сбой" : String(s.status)).foregroundStyle(
+                        Text(s.issue != nil || s.status == 0 ? tr("Сбой") : String(s.status)).foregroundStyle(
                             s.up ? tint : .orange)
-                        if s.status > 0 && s.issue == nil { Text("\(s.ms) мс").foregroundStyle(.secondary) }
+                        if s.status > 0 && s.issue == nil {
+                            Text(tr("%@ мс", String(s.ms))).foregroundStyle(.secondary)
+                        }
                         if size != .small {
-                            Label(s.days.map { "\($0) д" } ?? "—", systemImage: "lock.fill")
+                            Label(s.days.map { tr("%@ д", String($0)) } ?? "—", systemImage: "lock.fill")
                                 .foregroundStyle((s.days ?? 0) <= 14 ? Color.orange : .white.opacity(0.78))
                         }
                     } else {
                         Text("…")
                     }
                 }
-                if let issue = state?.issue { Text(issue).font(.caption).foregroundStyle(.orange) }
+                if let issue = state?.issue { Text(tr(issue)).font(.caption).foregroundStyle(.orange) }
                 if size == .large {
                     Text(
-                        state?.expiry.map { "Сертификат до " + $0.formatted(date: .numeric, time: .omitted) }
-                            ?? "Срок сертификата неизвестен"
+                        state?.expiry.map {
+                            tr("Сертификат до ")
+                                + $0.formatted(
+                                    .dateTime.day().month(.twoDigits).year().locale(Localization.shared.locale))
+                        }
+                            ?? tr("Срок сертификата неизвестен")
                     )
                     .font(.caption).foregroundStyle(.secondary)
                 }
             }.font(.system(size: 11.5, weight: .medium)).monospacedDigit().padding(.vertical, 3)
-        }.help(host + "\n" + (state?.expiry.map { "TLS до " + $0.formatted() } ?? "Проверка HTTPS"))
+        }.help(
+            host + "\n"
+                + (state?.expiry.map { tr("TLS до ") + $0.formatted(.dateTime.locale(Localization.shared.locale)) }
+                    ?? tr("Проверка HTTPS")))
     }
     private func ssh(_ key: String) -> some View {
         let status = store.servers[key]
-        let result = status.map { $0.reachable ? "\($0.ms) мс" : "Нет связи" } ?? (busy ? "…" : "—")
+        let result = status.map { $0.reachable ? tr("%@ мс", String($0.ms)) : tr("Нет связи") } ?? (busy ? "…" : "—")
         return Button {
             do {
                 try LocalTools.connect(key)
                 m.hide()
-            } catch { m.message = "Проверь профиль SSH и Terminal" }
+            } catch { m.message = tr("Проверь профиль SSH и Terminal") }
         } label: {
             HStack(spacing: 5) {
                 Circle().fill(status.map { $0.reachable ? tint : Color.red } ?? Color.gray)
@@ -241,7 +256,7 @@ struct ToolWidget: View {
                 Image(systemName: item.symbol).foregroundStyle(tint)
                 Text(item.name).lineLimit(1).truncationMode(.middle)
                 Spacer(minLength: 1)
-                Text(item.parts.isEmpty ? "Нет данных" : item.parts.joined(separator: "  "))
+                Text(item.parts.isEmpty ? tr("Нет данных") : item.parts.joined(separator: "  "))
                     .foregroundStyle(item.parts.isEmpty ? Color.gray : tint).fixedSize()
             }.font(.system(size: size.pick(11, 12, 12.5))).monospacedDigit()
             if size == .large, let label = item.parts.first, let value = Double(label.filter(\.isNumber)) {
@@ -260,36 +275,40 @@ struct ToolWidget: View {
             HStack {
                 Text(section.label).font(.headline)
                 Spacer()
-                Button("Готово") { config = false }
+                Button(tr("Готово")) { config = false }
             }
             if section == .ssh {
-                Toggle("Проверять SSH-порты каждые 5 минут", isOn: $store.endpoints.sshMonitor)
-                Text("Без входа на сервер. Время подключения по TCP.").font(.caption).foregroundStyle(.secondary)
+                Toggle(tr("Проверять SSH-порты каждые 5 минут"), isOn: $store.endpoints.sshMonitor)
+                Text(tr("Без входа на сервер. Время подключения по TCP.")).font(.caption).foregroundStyle(.secondary)
             }
             if section == .git {
                 Text(
-                    "Изменения ещё не вошли в коммит. Коммиты к отправке есть только локально, к получению — только в удалённой ветке по данным последней синхронизации Git."
+                    tr(
+                        "Изменения ещё не вошли в коммит. Коммиты к отправке есть только локально, к получению — только в удалённой ветке по данным последней синхронизации Git."
+                    )
                 ).font(.caption).fixedSize(horizontal: false, vertical: true)
-                Text("Связанные сайты").fontWeight(.medium)
+                Text(tr("Связанные сайты")).fontWeight(.medium)
             }
             if section == .web {
-                Toggle("Проверять каждые 5 минут", isOn: $store.endpoints.monitor)
+                Toggle(tr("Проверять каждые 5 минут"), isOn: $store.endpoints.monitor)
                 HStack {
-                    TextField("Домен или URL с путём", text: $host).onSubmit { addSite() }
-                    Button("Добавить") { addSite() }
+                    TextField(tr("Домен или URL с путём"), text: $host).onSubmit { addSite() }
+                    Button(tr("Добавить")) { addSite() }
                         .disabled(SiteProbe.endpoint(host).map { store.endpoints.hosts.contains($0) } ?? true)
                 }
                 if !host.isEmpty {
                     if let key = SiteProbe.endpoint(host) {
-                        if store.endpoints.hosts.contains(key) { Text("Уже есть в списке").font(.caption) }
+                        if store.endpoints.hosts.contains(key) { Text(tr("Уже есть в списке")).font(.caption) }
                     } else {
-                        Text("Укажи домен или HTTPS-адрес без пароля, ? и #").font(.caption).foregroundStyle(.orange)
+                        Text(tr("Укажи домен или HTTPS-адрес без пароля, ? и #")).font(.caption).foregroundStyle(
+                            .orange)
                     }
                 }
             }
             if section == .web || section == .ssh {
                 Toggle(
-                    "Уведомлять о сбоях и восстановлении", isOn: section == .web ? $store.notifyWeb : $store.notifySSH
+                    tr("Уведомлять о сбоях и восстановлении"),
+                    isOn: section == .web ? $store.notifyWeb : $store.notifySSH
                 )
                 .disabled(section == .web ? !store.endpoints.monitor : !store.endpoints.sshMonitor)
                 .onChange(of: section == .web ? store.notifyWeb : store.notifySSH) { _, enabled in
@@ -299,7 +318,9 @@ struct ToolWidget: View {
                     }
                 }
                 Text(
-                    "При сбое проверим ещё раз через 20 секунд. Один пуш на сбой, после восстановления — тихий баннер."
+                    tr(
+                        "При сбое проверим ещё раз через 20 секунд. Один пуш на сбой, после восстановления — тихий баннер."
+                    )
                 )
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 AlertAccessForMonitor(alerts: m.alerts)
@@ -315,7 +336,7 @@ struct ToolWidget: View {
                                     get: { store.endpoints.links[name] ?? "" },
                                     set: { store.endpoints.links[name] = $0.isEmpty ? nil : $0 })
                             ) {
-                                Text("Без сайта").tag("")
+                                Text(tr("Без сайта")).tag("")
                                 ForEach(store.endpoints.hosts, id: \.self) { Text($0).tag($0) }
                             }
                         }
@@ -338,7 +359,7 @@ struct ToolWidget: View {
                             HStack {
                                 Text(SiteProbe.label(key)).lineLimit(1).truncationMode(.middle).help(key)
                                 Spacer()
-                                Button("Убрать") {
+                                Button(tr("Убрать")) {
                                     store.endpoints.hosts.removeAll { $0 == key }
                                     store.endpoints.links = store.endpoints.links.filter { $0.value != key }
                                 }
@@ -355,7 +376,7 @@ private struct AlertAccessForMonitor: View {
     @ObservedObject var alerts: TaskAlerts
     var body: some View {
         if alerts.state != .ready {
-            Button("Разрешить уведомления в macOS") { alerts.manage() }
+            Button(tr("Разрешить уведомления в macOS")) { alerts.manage() }
         }
     }
 }

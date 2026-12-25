@@ -1,8 +1,8 @@
 # Кромка · Kromka
 
-**A native macOS sidebar that appears at the left edge of your screen.** Launch apps, plan tasks in Russian and check Git, HTTPS and SSH without switching windows. [English setup](#english)
+**A native macOS sidebar that appears at the left edge of your screen.** Launch apps, plan tasks in English or Russian and check Git, HTTPS and SSH without switching windows. [English setup](#english)
 
-[![Kromka for macOS · Главная и инструменты с демонстрационными данными](docs/preview.jpg)](https://toxakrotoff-ship-it.github.io/Kromka/)
+[![Kromka for macOS · Home and Tools with sample data](docs/preview.jpg)](https://toxakrotoff-ship-it.github.io/Kromka/)
 
 [**Скачать для Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Смотреть экраны](https://toxakrotoff-ship-it.github.io/Kromka/?lang=ru) · [Первый запуск](#установка) · [Руководство](docs/guide.ru.md) · [Все релизы и SHA-256](https://github.com/toxakrotoff-ship-it/Kromka/releases)
 
@@ -12,9 +12,11 @@
 - **Инструменты** — история буфера обмена, изменения в Git, доступность сайтов, SSH и заряд Bluetooth-устройств.
 - **Оформление** — нажми на часы, чтобы поменять тему, размер, порядок и видимость виджетов.
 
+**Язык.** Кромка выбирает первый поддерживаемый язык из списка macOS. Если там нет русского и английского, включается английский. Выбор можно изменить в меню Кромки → «Язык» или через часы → «Панель» → «Язык». Он сохраняется и применяется сразу. Быстрый ввод задач понимает оба языка независимо от настройки.
+
 ## Установка
 
-Нужен Mac с **macOS 14 Sonoma или новее**. Один ZIP для Apple Silicon и Intel. Интерфейс на русском. Для готовой сборки Xcode и аккаунт разработчика не нужны.
+Нужен Mac с **macOS 14 Sonoma или новее**. Один ZIP для Apple Silicon и Intel. Для готовой сборки Xcode и аккаунт разработчика не нужны.
 
 ### Через Homebrew
 
@@ -98,6 +100,8 @@ open -R "build/Кромка.app"
 
 [Сборка](build.command) подхватывает Swift-файлы из этих каталогов рекурсивно. Новый файл с логикой добавляй в соответствующий раздел `Sources/Core`, представление SwiftUI — в `Sources/App`.
 
+Для новых подписей используй `tr("Текст")` и добавляй перевод в [Localizable.strings](Resources/en.lproj/Localizable.strings). Русский текст служит ключом и запасным вариантом. В перечислениях с сохранёнными настройками переводи только подпись при выводе, сохраняя прежний `rawValue`.
+
 Стиль задан в [.swift-format](.swift-format). Из корня проекта можно отформатировать исходники и проверить результат.
 
 ```sh
@@ -115,7 +119,11 @@ xcrun swift-format lint --strict --recursive Sources Tests scripts
 
 ## English
 
-Kromka is a native **Russian-language** macOS sidebar. Hover at the middle of the left screen edge to open shortcuts, tasks, calendar, media controls and system stats. Developer widgets include Git, HTTPS and SSH checks.
+Kromka is a native macOS sidebar with an English and Russian interface. Hover at the middle of the left screen edge to open shortcuts, tasks, calendar, media controls and system stats. Developer widgets include Git, HTTPS and SSH checks.
+
+[See the English screenshots](https://toxakrotoff-ship-it.github.io/Kromka/?lang=en) · [Clock settings](docs/en/clock.png)
+
+Choose **Language** in the menu bar or click the clock and open **Panel → Language**. Kromka follows your macOS language preferences by default. Switching languages keeps existing tasks and settings. Try `Call tomorrow at 15:00 30 minutes before #Demo` or `Review PR in 2 hours`. Quick entry accepts both languages and uses 24-hour time.
 
 Install with `brew install --cask toxakrotoff-ship-it/tap/kromka` or use the ZIP below. Starting with 2.1.0, both builds check GitHub Releases daily and install verified updates on quit. Use the menu bar to check manually or turn off automatic checks. Older builds need one manual upgrade.
 

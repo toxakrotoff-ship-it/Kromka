@@ -223,12 +223,13 @@ struct DateLabel: View {
     let tint: Color
 
     var body: some View {
-        let ru = Locale(identifier: "ru_RU")
-        let weekday = now.formatted(.dateTime.weekday(format == .full ? .wide : .abbreviated).locale(ru)).capitalized(
-            with: ru)
-        let day = now.formatted(.dateTime.day().locale(ru))
-        let month = now.formatted(.dateTime.day().month(format == .full ? .wide : .abbreviated).locale(ru))
-        let numeric = now.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(ru))
+        let locale = Localization.shared.locale
+        let weekday = now.formatted(.dateTime.weekday(format == .full ? .wide : .abbreviated).locale(locale))
+            .capitalized(
+                with: locale)
+        let day = now.formatted(.dateTime.day().locale(locale))
+        let month = now.formatted(.dateTime.day().month(format == .full ? .wide : .abbreviated).locale(locale))
+        let numeric = now.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(locale))
         let title = format == .digits ? numeric : month
         let layout =
             inline
@@ -266,15 +267,16 @@ struct DateLabel: View {
                         layout {
                             Text(weekday).fontWeight(.semibold)
                             Text(
-                                now.formatted(.dateTime.month(format == .full ? .wide : .abbreviated).locale(ru))
-                                    .capitalized(with: ru)
+                                now.formatted(.dateTime.month(format == .full ? .wide : .abbreviated).locale(locale))
+                                    .capitalized(with: locale)
                             )
                             .font(.system(size: size - 1, weight: .medium)).foregroundStyle(Color.white.opacity(0.8))
                         }
                     }
                 }
             case .dot:
-                let text = format == .digits ? numeric : String(numeric.prefix(5))
+                let numbers = numeric.replacingOccurrences(of: "/", with: ".")
+                let text = format == .digits ? numbers : String(numbers.prefix(5))
                 let height = size * 0.91
                 layout {
                     if format != .digits {

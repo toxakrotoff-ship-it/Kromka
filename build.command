@@ -18,7 +18,9 @@ flags=(-swift-version 5 -module-cache-path "$PWD/build/cache")
 core=(Sources/Core/**/*.swift)
 sources=("${core[@]}" Sources/App/**/*.swift)
 
-plutil -lint Resources/Info.plist
+plutil -lint Resources/Info.plist Resources/*.lproj/*.strings
+# Standalone tests and UI checks look for resources beside the executable.
+cp -RX Resources/*.lproj "$temp/"
 swiftc "${flags[@]}" -target "$native-apple-macos$minimum" "${core[@]}" Tests/Unit/**/*.swift -o "$temp/tests"
 "$temp/tests"
 if [[ "${1:-}" == --test ]]; then exit 0; fi
@@ -36,6 +38,7 @@ swiftc "${flags[@]}" scripts/Icon.swift -o "$temp/icon"
 "$temp/icon" "$temp/Kromka.iconset"
 iconutil -c icns "$temp/Kromka.iconset" -o "$bundle/Contents/Resources/Kromka.icns"
 cp -X Resources/Info.plist "$bundle/Contents/"
+cp -RX Resources/*.lproj "$bundle/Contents/Resources/"
 cp -X LICENSE "$bundle/Contents/Resources/"
 
 if [[ "${1:-}" == --release ]]; then

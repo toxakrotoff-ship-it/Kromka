@@ -60,19 +60,19 @@ struct Dashboard: View {
                             false)
                     }
                 }
-                .help("Настроить часы и оформление")
+                .help(tr("Настроить часы и оформление"))
             if m.settings != nil {
                 Button {
                     m.settings = nil
                 } label: {
-                    Text("Готово").fontWeight(.semibold).foregroundStyle(.black.opacity(0.86))
+                    Text(tr("Готово")).fontWeight(.semibold).foregroundStyle(.black.opacity(0.86))
                         .padding(.horizontal, 10).frame(height: 30)
                         .background(mint, in: Capsule())
                 }.clipShape(Capsule())
             } else {
                 tool(
                     m.editing ? "checkmark.circle.fill" : "slider.horizontal.3",
-                    m.editing ? "Готово" : (m.board.mini || m.page == 1 ? "Виджеты" : "Изменить ярлыки")
+                    m.editing ? tr("Готово") : (m.board.mini || m.page == 1 ? tr("Виджеты") : tr("Изменить ярлыки"))
                 ) {
                     focus = false
                     if !m.editing && (m.board.mini || m.page == 1) {
@@ -82,14 +82,14 @@ struct Dashboard: View {
                         m.refreshBoard()
                     }
                 }.foregroundStyle(m.editing ? mint : Color.white)
-                tool("xmark", "Скрыть панель") { m.hide() }.foregroundStyle(.secondary)
+                tool("xmark", tr("Скрыть панель")) { m.hide() }.foregroundStyle(.secondary)
             }
         }
     }
     private func shortcuts(_ key: SectionID) -> some View {
         VStack(spacing: 10) {
             if m.editing && key == .apps {
-                Text("Минус убирает только ярлык").foregroundStyle(mint)
+                Text(tr("Минус убирает только ярлык")).foregroundStyle(mint)
             }
             if key == .apps {
                 LazyVGrid(
@@ -110,7 +110,7 @@ struct Dashboard: View {
                         }.help(URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent)
                     }
                     if m.editing || m.shelf.apps.isEmpty {
-                        tool("plus", "Добавить приложения") { m.select(app: true) }
+                        tool("plus", tr("Добавить приложения")) { m.select(app: true) }
                     }
                 }
             }
@@ -134,13 +134,13 @@ struct Dashboard: View {
                                 .overlay(
                                     RoundedRectangle(cornerRadius: 10).strokeBorder(
                                         .white.opacity(0.10), lineWidth: 0.6))
-                        }.help(m.editing ? "Убрать ярлык" : path + "\n⌥ + клик открывает в Cursor")
+                        }.help(m.editing ? tr("Убрать ярлык") : path + tr("\n⌥ + клик открывает в Cursor"))
                     }
                     if m.editing || m.shelf.folders.isEmpty {
                         Button {
                             m.select(app: false)
                         } label: {
-                            Label("Добавить", systemImage: "plus").frame(maxWidth: .infinity).frame(height: 34)
+                            Label(tr("Добавить"), systemImage: "plus").frame(maxWidth: .infinity).frame(height: 34)
                         }.foregroundStyle(mint)
                     }
                 }
@@ -172,7 +172,8 @@ struct Dashboard: View {
         let path = info == nil ? fallback : source
         let name = path.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent }
         let video = path.map { state.video.contains($0) } ?? false
-        let status = info?.playing == false ? "Пауза" : video ? "Видео" : active ? "Играет" : "Аудиовыход"
+        let status =
+            info?.playing == false ? tr("Пауза") : video ? tr("Видео") : active ? tr("Играет") : tr("Аудиовыход")
         let details = [name, info?.artist, name == nil && info == nil ? nil : status].compactMap { $0 }.filter {
             !$0.isEmpty
         }.joined(separator: "  ·  ")
@@ -227,11 +228,11 @@ struct Dashboard: View {
                     }.help(title).accessibilityLabel(title)
                 }
                 Spacer(minLength: 3)
-                mediaButton("backward.end.fill", "Предыдущий трек", key: .previous)
+                mediaButton("backward.end.fill", tr("Предыдущий трек"), key: .previous)
                 mediaButton(
-                    active ? "pause.fill" : "play.fill", active ? "Пауза" : "Воспроизвести или приостановить",
+                    active ? "pause.fill" : "play.fill", active ? tr("Пауза") : tr("Воспроизвести или приостановить"),
                     key: .play)
-                mediaButton("forward.end.fill", "Следующий трек", key: .next)
+                mediaButton("forward.end.fill", tr("Следующий трек"), key: .next)
             }
         }.padding(.horizontal, 13).padding(.vertical, scale.pick(6, 11, 16))
             .background {
@@ -260,11 +261,11 @@ struct Dashboard: View {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
                     Image(systemName: "calendar").foregroundStyle(Color.lilac)
-                    Text(m.calendarLabel).font(.system(size: 14, weight: .semibold))
+                    Text(tr(m.calendarLabel)).font(.system(size: 14, weight: .semibold))
                     Spacer()
                     Image(systemName: "arrow.up.right").foregroundStyle(.white.opacity(0.58)).font(.caption)
                 }.frame(height: 20)
-                if m.connected && m.agenda.isEmpty { Text("На сегодня всё").foregroundStyle(.secondary) }
+                if m.connected && m.agenda.isEmpty { Text(tr("На сегодня всё")).foregroundStyle(.secondary) }
                 ForEach(m.agenda.indices.prefix(m.board.size(.calendar).pick(1, 3, 6)), id: \.self) { i in
                     let event = m.agenda[i]
                     HStack(spacing: 8) {
@@ -289,7 +290,7 @@ struct Dashboard: View {
         VStack(spacing: 6) {
             HStack {
                 Image(systemName: "checklist").foregroundStyle(mint)
-                Text("Задачи").font(.system(size: 14, weight: .semibold))
+                Text(tr("Задачи")).font(.system(size: 14, weight: .semibold))
                 let count = m.shelf.tasks.filter { !$0.done }.count
                 if count > 0 {
                     Text(String(count)).font(.system(size: 11, weight: .semibold)).monospacedDigit()
@@ -300,15 +301,16 @@ struct Dashboard: View {
                 AlertAccess(alerts: m.alerts, tint: mint)
             }.padding(.horizontal, 9)
             HStack(spacing: 3) {
-                TextField("Новая задача", text: $m.draft).help("Созвон завтра в 15:00 за 30 минут #Demo").focused(
-                    $focus
-                ).textFieldStyle(.plain)
+                TextField(tr("Новая задача"), text: $m.draft).help(tr("Созвон завтра в 15:00 за 30 минут #Demo"))
+                    .focused(
+                        $focus
+                    ).textFieldStyle(.plain)
                     .onTapGesture { focus = true }
                     .onSubmit { commit() }.onChange(of: focus) { _, value in m.typing = value }
                 DeadlineButton(model: m, id: m.draftID, due: m.draftDue, reminder: m.draftReminder, tint: mint) {
                     DispatchQueue.main.async { focus = true }
                 }
-                tool("plus.circle.fill", "Добавить задачу") { commit() }.foregroundStyle(mint)
+                tool("plus.circle.fill", tr("Добавить задачу")) { commit() }.foregroundStyle(mint)
             }.padding(.leading, 11).padding(.trailing, 3).frame(height: 36)
                 .background(faint, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(
@@ -359,7 +361,8 @@ struct Dashboard: View {
                 Button {
                     Model.accessibilitySettings()
                 } label: {
-                    Label("Открыть универсальный доступ", systemImage: "arrow.up.forward.app").foregroundStyle(.orange)
+                    Label(tr("Открыть универсальный доступ"), systemImage: "arrow.up.forward.app").foregroundStyle(
+                        .orange)
                 }
             }
             if !m.message.isEmpty && m.settings == nil {
@@ -373,7 +376,8 @@ struct Dashboard: View {
                 PanelScroll(fit: m.fit) {
                     if let tab = m.settings {
                         StyleEditor(
-                            look: $m.appearance, board: $m.board, fx: $m.fx, live: m.visible, metrics: m.metrics,
+                            language: $m.language, look: $m.appearance, board: $m.board, fx: $m.fx, live: m.visible,
+                            metrics: m.metrics,
                             tab: tab
                         ) { m.settings = $0 }
                     } else {
@@ -403,6 +407,6 @@ struct Dashboard: View {
         .overlay(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous).strokeBorder(glint, lineWidth: 1))
         .modifier(GlassMotion(enabled: animate && m.fx.shine, strength: m.fx.glow, tint: mint, radius: m.fx.radius))
         .font(.system(size: 13)).buttonStyle(Hover()).foregroundStyle(.white)
-        .environment(\.colorScheme, .dark).environment(\.locale, Locale(identifier: "ru_RU"))
+        .environment(\.colorScheme, .dark).environment(\.locale, Localization.shared.locale)
     }
 }

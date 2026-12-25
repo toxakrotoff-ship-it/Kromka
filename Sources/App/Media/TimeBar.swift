@@ -38,11 +38,11 @@ struct TimeBar: View {
                         .onHover { over = $0 }
                         .onTapGesture(coordinateSpace: .local) { p in
                             if enabled { seek(p.x / max(1, proxy.size.width)) }
-                        }.help(enabled ? "Нажми для перемотки" : "Позиция воспроизведения")
+                        }.help(enabled ? tr("Нажми для перемотки") : tr("Позиция воспроизведения"))
                 }.frame(height: 16)
             }
             if let length = info.duration {
-                Text((elapsed == nil ? "Длительность  " : "") + MediaInfo.clock(length)).fixedSize()
+                Text((elapsed == nil ? tr("Длительность  ") : "") + MediaInfo.clock(length)).fixedSize()
             }
         }.accessibilityElement(children: .combine)
     }

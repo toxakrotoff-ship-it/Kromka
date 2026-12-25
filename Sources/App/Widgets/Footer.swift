@@ -82,28 +82,37 @@ struct Footer: View {
         let c = tone(s.availableRatio.map { 1 - $0 }, Hue.sky.color)
         let history = s.history.readings
         let cpuPeak = history.map(\.cpu).max().map { String(Int($0)) + "%" } ?? "…"
-        let ramPeak = history.map(\.ram).max().map { String(format: "%.1f ГБ", $0) } ?? "…"
+        let ramPeak =
+            history.map(\.ram).max().map {
+                tr("%@ ГБ", $0.formatted(.number.precision(.fractionLength(1)).locale(Localization.shared.locale)))
+            } ?? "…"
         return Button(action: open) {
             VStack(spacing: 9) {
                 HStack(spacing: 14) {
                     metric(
                         "CPU", icon: "cpu", value: s.cpu.map { "\($0) %" } ?? "…", color: a, fraction: cpu,
-                        hint: "Пик CPU за минуту — " + cpuPeak
+                        hint: tr("Пик CPU за минуту — ") + cpuPeak
                     ) {
                         Trend(history: s.history, color: a, memory: false)
                     }
                     metric(
-                        "Память", icon: "memorychip", value: s.ram.map { String(format: "%.1f ГБ", $0) } ?? "…",
+                        tr("Память"), icon: "memorychip",
+                        value: s.ram.map {
+                            tr(
+                                "%@ ГБ",
+                                $0.formatted(.number.precision(.fractionLength(1)).locale(Localization.shared.locale)))
+                        } ?? "…",
                         color: b,
-                        fraction: ram, hint: "Пик занятой памяти за минуту ≈ " + ramPeak
+                        fraction: ram, hint: tr("Пик занятой памяти за минуту ≈ ") + ramPeak
                     ) {
                         Trend(history: s.history, color: b, memory: true)
                     }
                     metric(
-                        "Свободно", icon: "internaldrive", value: s.free.map { "\($0) ГБ" } ?? "…", color: c,
+                        tr("Свободно"), icon: "internaldrive", value: s.free.map { tr("%@ ГБ", String($0)) } ?? "…",
+                        color: c,
                         fraction: s.availableRatio,
-                        hint: s.availableRatio.map { "На диске свободно \(Int(($0 * 100).rounded())) %" }
-                            ?? "Нет данных"
+                        hint: s.availableRatio.map { tr("На диске свободно %@ %%", String(Int(($0 * 100).rounded()))) }
+                            ?? tr("Нет данных")
                     ) {
                         Canvas { context, size in
                             let ratio = s.availableRatio ?? 0
@@ -123,6 +132,6 @@ struct Footer: View {
                 }
             }.padding(.horizontal, 10).padding(.vertical, 9).background(
                 .white.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
-        }.accessibilityLabel("Открыть Мониторинг системы")
+        }.accessibilityLabel(tr("Открыть Мониторинг системы"))
     }
 }

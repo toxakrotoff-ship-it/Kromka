@@ -4,14 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kromka · A hidden sidebar for macOS | Кромка</title>
-  <meta name="description" content="Hover at the left edge of your Mac for shortcuts, reminders, Git status and server checks. Free, open source, Russian UI. Install via Homebrew or ZIP.">
+  <meta name="description" content="Hover at the left edge of your Mac for shortcuts, reminders, Git status and server checks. Free, open source, English and Russian UI. Install via Homebrew or ZIP.">
   <link rel="canonical" href="https://toxakrotoff-ship-it.github.io/Kromka/">
   <link rel="icon" href="icon.png">
   <meta property="og:title" content="Kromka · A hidden sidebar for macOS">
-  <meta property="og:description" content="Your next meeting, unfinished tasks and unpushed commits, one hover away. Open source with a Russian interface.">
+  <meta property="og:description" content="Your next meeting, unfinished tasks and unpushed commits, one hover away. Open source in English and Russian.">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://toxakrotoff-ship-it.github.io/Kromka/">
-  <meta property="og:image" content="https://toxakrotoff-ship-it.github.io/Kromka/preview.jpg">
+  <meta property="og:image" content="https://toxakrotoff-ship-it.github.io/Kromka/preview.jpg?v=2.2.0">
   <meta property="og:image:width" content="1280">
   <meta property="og:image:height" content="640">
   <meta property="og:image:alt" content="Kromka showing a calendar, reminders, Git status and HTTPS checks on macOS">
@@ -24,7 +24,7 @@
     }
   </script>
   <link rel="stylesheet" href="site.css">
-  <script defer src="site.js"></script>
+  <script defer src="site.js?v=2.2.0"></script>
 </head>
 <body>
   <header>
@@ -47,7 +47,7 @@
           <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
           <span lang="en">Download for Mac</span><span lang="ru">Скачать для Mac</span>
         </a>
-        <span lang="en">Free · Russian UI</span><span lang="ru">Бесплатно · На русском</span>
+        <span lang="en">Free · English and Russian UI</span><span lang="ru">Бесплатно · Русский и английский</span>
       </div>
       <div class="terminal">
         <code>brew install --cask toxakrotoff-ship-it/tap/kromka</code>
@@ -67,9 +67,12 @@
         <g stroke="url(#glow)" fill="none"></g>
       </svg>
       <div class="screens">
-        <a href="tasks.png"><img src="tasks.png" alt="Кромка · Приложения, календарь и задачи / Shortcuts, calendar and tasks"></a>
-        <a href="tools.png" hidden><img loading="lazy" src="tools.png" alt="Кромка · Буфер обмена, Git, HTTPS, SSH / Clipboard and developer tools"></a>
-        <a href="clock.png" hidden><img loading="lazy" src="clock.png" alt="Кромка · Настройка часов / Clock settings"></a>
+        <a lang="en" href="en/tasks.png"><img src="en/tasks.png" alt="Kromka with app shortcuts, meetings, tasks and Mac usage"></a>
+        <a lang="en" href="en/tools.png" hidden><img loading="lazy" src="en/tools.png" alt="Clipboard history, Git status, site checks, SSH and devices"></a>
+        <a lang="en" href="en/clock.png" hidden><img loading="lazy" src="en/clock.png" alt="Clock settings with a dot matrix preview"></a>
+        <a lang="ru" href="tasks.png"><img loading="lazy" src="tasks.png" alt="Кромка с ярлыками, встречами, задачами и нагрузкой Mac"></a>
+        <a lang="ru" href="tools.png" hidden><img loading="lazy" src="tools.png" alt="Буфер обмена, Git, сайты, SSH и устройства"></a>
+        <a lang="ru" href="clock.png" hidden><img loading="lazy" src="clock.png" alt="Настройки и стили часов"></a>
       </div>
       <div class="switch" hidden>
         <button aria-pressed="true"><span lang="en">Today</span><span lang="ru">Сегодня</span></button>

@@ -5,6 +5,18 @@ import SwiftUI
 @MainActor final class Model: ObservableObject {
     static let storageKey = "shelf.v1"
     let defaults: UserDefaults
+    var languageChanged: () -> Void = {}
+    @Published var language: AppLanguage {
+        didSet {
+            guard oldValue != language else { return }
+            defaults.set(language.rawValue, forKey: AppLanguage.key)
+            Localization.shared.select(language)
+            message = ""
+            lastRefresh = .distantPast
+            if visible && settings == nil && active(.calendar) { refresh(force: true) }
+            languageChanged()
+        }
+    }
     let alerts = TaskAlerts()
     let tools: ToolStore
     let clips: ClipStore
@@ -42,7 +54,7 @@ import SwiftUI
             let ok = await Task.detached { MediaStream.seek(info, fraction: fraction) }.value
             seeking = false
             if !ok && visible && media?.identity == info.identity {
-                message = "Плеер не принял перемотку"
+                message = tr("Плеер не принял перемотку")
             }
         }
     }
@@ -164,6 +176,9 @@ import SwiftUI
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let choice = AppLanguage.load(defaults)
+        language = choice
+        Localization.shared.select(choice)
         self.board = Board.load(defaults)
         self.tools = ToolStore(defaults: defaults)
         self.clips = ClipStore(defaults: defaults)
@@ -177,8 +192,8 @@ import SwiftUI
         modal = true
         defer { modal = false }
         let chooser = NSOpenPanel()
-        chooser.title = app ? "Выбери приложения" : "Выбери папки проектов"
-        chooser.prompt = "Добавить"
+        chooser.title = app ? tr("Выбери приложения") : tr("Выбери папки проектов")
+        chooser.prompt = tr("Добавить")
         chooser.canChooseFiles = app
         chooser.canChooseDirectories = !app
         chooser.allowsMultipleSelection = true
@@ -200,7 +215,7 @@ import SwiftUI
     func open(_ path: String, editor: Bool = false) {
         message = ""
         guard FileManager.default.fileExists(atPath: path) else {
-            message = "Не найдено — " + Shelf.label(path)
+            message = tr("Не найдено — ") + Shelf.label(path)
             return
         }
         let url = URL(fileURLWithPath: path)
@@ -210,13 +225,13 @@ import SwiftUI
                 configuration: .init()
             ) { [weak self] _, error in
                 DispatchQueue.main.async {
-                    if error == nil { self?.hide() } else { self?.message = "Не удалось открыть в Cursor" }
+                    if error == nil { self?.hide() } else { self?.message = tr("Не удалось открыть в Cursor") }
                 }
             }
         } else if NSWorkspace.shared.open(url) {
             hide()
         } else {
-            message = "Не удалось открыть " + Shelf.label(path)
+            message = tr("Не удалось открыть ") + Shelf.label(path)
         }
     }
 
@@ -240,7 +255,7 @@ import SwiftUI
             child.terminationHandler = { [weak self] proc in
                 if proc.terminationStatus != 0 {
                     DispatchQueue.main.async {
-                        if self?.visible == true { self?.message = "Плеер отклонил команду" }
+                        if self?.visible == true { self?.message = tr("Плеер отклонил команду") }
                     }
                 }
             }
@@ -258,7 +273,7 @@ import SwiftUI
             return
         }
         guard let down = key.event(down: true), let up = key.event(down: false) else {
-            message = "Не удалось отправить медиаклавишу"
+            message = tr("Не удалось отправить медиаклавишу")
             return
         }
         down.post(tap: .cghidEventTap)
@@ -317,8 +332,9 @@ import SwiftUI
             let fmt = DateFormatter()
             fmt.dateFormat = "HH:mm"
             agenda = list.prefix(6).map {
-                let time = $0.isAllDay ? "Весь день" : ($0.startDate < now ? "Сейчас" : fmt.string(from: $0.startDate))
-                return AgendaRow(time: time, title: $0.title ?? "Событие")
+                let time =
+                    $0.isAllDay ? tr("Весь день") : ($0.startDate < now ? tr("Сейчас") : fmt.string(from: $0.startDate))
+                return AgendaRow(time: time, title: $0.title ?? tr("Событие"))
             }
         #endif
     }

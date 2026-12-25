@@ -33,7 +33,8 @@ struct TaskCard: View {
                         .contentTransition(animate && m.fx.complete ? .symbolEffect(.replace) : .identity)
                 }.help(
                     task.done
-                        ? "Вернуть" : details.cycle == .never ? "Выполнить" : "Выполнить и перенести на следующий срок")
+                        ? tr("Вернуть")
+                        : details.cycle == .never ? tr("Выполнить") : tr("Выполнить и перенести на следующий срок"))
                 Button {
                     edit = true
                 } label: {
@@ -44,7 +45,7 @@ struct TaskCard: View {
                         )
                         .lineLimit(size == .small ? 1 : nil).multilineTextAlignment(.leading)
                         .frame(maxWidth: .infinity, minHeight: size.pick(26, 30, 34), alignment: .leading)
-                }.help("Изменить · потяни для сортировки")
+                }.help(tr("Изменить · потяни для сортировки"))
                     .draggable("kromka-task:" + task.id.uuidString) { Text(task.title).lineLimit(1).padding(8) }
                     .popover(isPresented: $edit) {
                         TaskEdit(task: task, tint: tint) { value in
@@ -78,7 +79,7 @@ struct TaskCard: View {
                 HStack(spacing: 8) {
                     if details.importance != .normal { Image(systemName: "flag.fill").foregroundStyle(color) }
                     if !details.tag.isEmpty { Text("#" + details.tag).foregroundStyle(tint).lineLimit(1) }
-                    if details.cycle != .never { Label(details.cycle.rawValue, systemImage: "repeat").lineLimit(1) }
+                    if details.cycle != .never { Label(tr(details.cycle.rawValue), systemImage: "repeat").lineLimit(1) }
                     if !details.steps.isEmpty {
                         Button {
                             showSteps.toggle()
@@ -129,29 +130,29 @@ private struct TaskEdit: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Text("Задача").font(.headline)
+                Text(tr("Задача")).font(.headline)
                 Spacer()
                 Button(action: cancel) { Image(systemName: "xmark.circle.fill") }
             }
-            TextField("Название", text: $task.title, axis: .vertical).lineLimit(1...4)
-            TextField("Проект или тег", text: $task.details.tag)
-            Picker("Приоритет", selection: $task.details.importance) {
-                ForEach(Importance.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            TextField(tr("Название"), text: $task.title, axis: .vertical).lineLimit(1...4)
+            TextField(tr("Проект или тег"), text: $task.details.tag)
+            Picker(tr("Приоритет"), selection: $task.details.importance) {
+                ForEach(Importance.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
             }.pickerStyle(.segmented).labelsHidden()
-            Picker("Повтор", selection: $task.details.cycle) {
-                ForEach(Cycle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            Picker(tr("Повтор"), selection: $task.details.cycle) {
+                ForEach(Cycle.allCases, id: \.self) { Text(tr($0.rawValue)).tag($0) }
             }.disabled(task.due == nil)
             if task.due == nil {
-                Text("Для повтора сначала укажи срок в календаре").font(.caption).foregroundStyle(.secondary)
+                Text(tr("Для повтора сначала укажи срок в календаре")).font(.caption).foregroundStyle(.secondary)
             }
             Divider()
-            Text("Подзадачи").fontWeight(.medium)
+            Text(tr("Подзадачи")).fontWeight(.medium)
             if !task.details.steps.isEmpty {
                 ScrollView {
                     ForEach($task.details.steps) { $step in
                         HStack {
                             Toggle("", isOn: $step.done).labelsHidden().toggleStyle(.checkbox)
-                            TextField("Подзадача", text: $step.title)
+                            TextField(tr("Подзадача"), text: $step.title)
                             Button {
                                 let id = step.id
                                 task.details.steps.removeAll { $0.id == id }
@@ -163,7 +164,7 @@ private struct TaskEdit: View {
                 }.frame(height: min(150, CGFloat(task.details.steps.count) * 31))
             }
             HStack {
-                TextField("Добавить шаг", text: $addition).onSubmit { append() }
+                TextField(tr("Добавить шаг"), text: $addition).onSubmit { append() }
                 Button(action: append) { Image(systemName: "plus.circle.fill") }
             }
             Button {
@@ -174,7 +175,7 @@ private struct TaskEdit: View {
                 task.details.steps.removeAll { $0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
                 save(task)
             } label: {
-                Text("Сохранить").frame(maxWidth: .infinity)
+                Text(tr("Сохранить")).frame(maxWidth: .infinity)
             }.buttonStyle(.borderedProminent)
                 .disabled(task.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }.frame(width: 278).padding(16).buttonStyle(.bordered).tint(tint).preferredColorScheme(.dark)

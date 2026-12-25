@@ -142,22 +142,12 @@ final class ShelfView: NSHostingView<Dashboard> {
                 self, selector: #selector(refreshReminders),
                 name: .NSSystemTimeZoneDidChange, object: nil)
             item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-            item?.button?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Кромка")
-            item?.button?.toolTip = "Кромка • середина левого края"
-            let menu = NSMenu()
-            menu.addItem(withTitle: "Показать у левого края", action: #selector(reveal), keyEquivalent: "").target =
-                self
-            menu.addItem(withTitle: "Мини-режим", action: #selector(toggleMini), keyEquivalent: "m").target = self
-            menu.addItem(withTitle: "Оформление…", action: #selector(customize), keyEquivalent: ",").target = self
-            menu.addItem(withTitle: "Тестовое уведомление", action: #selector(TaskAlerts.preview), keyEquivalent: "")
-                .target = model.alerts
-            #if KROMKA_RELEASE
-                updates.install(in: menu, statusButton: item?.button)
-            #endif
-            menu.addItem(.separator())
-            menu.addItem(
-                withTitle: "Выйти из Кромки", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-            item?.menu = menu
+            item?.menu = statusMenu()
+            model.languageChanged = { [weak self] in
+                guard let self else { return }
+                self.item?.menu = self.statusMenu()
+                self.model.alerts.refreshLanguage()
+            }
             let samples = Timer(
                 timeInterval: UsageHistory.interval, target: self, selector: #selector(sampleUsage), userInfo: nil,
                 repeats: true)
@@ -168,6 +158,44 @@ final class ShelfView: NSHostingView<Dashboard> {
                 self, selector: #selector(dismiss),
                 name: NSApplication.didChangeScreenParametersNotification, object: nil)
         #endif
+    }
+
+    func statusMenu() -> NSMenu {
+        if item?.button?.image == nil {
+            item?.button?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: tr("Кромка"))
+        }
+        item?.button?.setAccessibilityLabel(tr("Кромка"))
+        item?.button?.toolTip = tr("Кромка • середина левого края")
+        let menu = NSMenu()
+        menu.addItem(withTitle: tr("Показать у левого края"), action: #selector(reveal), keyEquivalent: "").target =
+            self
+        menu.addItem(withTitle: tr("Мини-режим"), action: #selector(toggleMini), keyEquivalent: "m").target = self
+        menu.addItem(withTitle: tr("Оформление…"), action: #selector(customize), keyEquivalent: ",").target = self
+        let languages = NSMenu()
+        for language in AppLanguage.allCases {
+            let option = languages.addItem(
+                withTitle: language.title, action: #selector(chooseLanguage(_:)), keyEquivalent: "")
+            option.target = self
+            option.representedObject = language.rawValue
+            option.state = language == model.language ? .on : .off
+        }
+        let languageItem = menu.addItem(withTitle: tr("Язык"), action: nil, keyEquivalent: "")
+        languageItem.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
+        languageItem.submenu = languages
+        menu.addItem(withTitle: tr("Тестовое уведомление"), action: #selector(TaskAlerts.preview), keyEquivalent: "")
+            .target = model.alerts
+        #if KROMKA_RELEASE
+            updates.install(in: menu, statusButton: item?.button)
+        #endif
+        menu.addItem(.separator())
+        menu.addItem(
+            withTitle: tr("Выйти из Кромки"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        return menu
+    }
+
+    @objc private func chooseLanguage(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? String, let language = AppLanguage(rawValue: key) else { return }
+        model.language = language
     }
 
     @objc private func toggleMini() {

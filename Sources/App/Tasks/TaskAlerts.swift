@@ -40,6 +40,11 @@ import UserNotifications
         sync(tasks, ask: prompt || !TaskAlert.upcoming(tasks, now: Date()).isEmpty)
     }
 
+    func refreshLanguage() {
+        UNUserNotificationCenter.current().setNotificationCategories([AlertAction.category])
+        sync(tasks)
+    }
+
     func sync(_ latest: [Todo], ask: Bool = false) {
         #if !QA
             if latest != tasks {
@@ -185,11 +190,11 @@ struct AlertAccess: View {
             HStack(spacing: 4) {
                 switch alerts.state {
                 case .ready: Image(systemName: "bell.fill").foregroundStyle(tint)
-                case .unknown: Label("Включить", systemImage: "bell").foregroundStyle(tint)
-                case .blocked: Label("Разрешить", systemImage: "bell.slash").foregroundStyle(.orange)
-                case .failed: Label("Повторить", systemImage: "exclamationmark.bell").foregroundStyle(.orange)
+                case .unknown: Label(tr("Включить"), systemImage: "bell").foregroundStyle(tint)
+                case .blocked: Label(tr("Разрешить"), systemImage: "bell.slash").foregroundStyle(.orange)
+                case .failed: Label(tr("Повторить"), systemImage: "exclamationmark.bell").foregroundStyle(.orange)
                 }
             }.font(.system(size: 12, weight: .medium)).padding(.horizontal, 5).frame(minHeight: 20)
-        }.help("Уведомления о задачах").accessibilityLabel("Уведомления о задачах")
+        }.help(tr("Уведомления о задачах")).accessibilityLabel(tr("Уведомления о задачах"))
     }
 }

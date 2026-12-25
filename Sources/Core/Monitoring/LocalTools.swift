@@ -7,7 +7,10 @@ struct RepoState: Equatable {
     var behind = 0
     var commit = ""
     var changesLabel: String {
-        guard changes > 0 else { return "Без изменений" }
+        guard changes > 0 else { return tr("Без изменений") }
+        if Localization.shared.language == .en {
+            return tr(changes == 1 ? "%@ изменение" : "%@ изменений", String(changes))
+        }
         let word: String
         switch (changes % 100, changes % 10) {
         case (11...14, _): word = "изменений"
@@ -19,10 +22,10 @@ struct RepoState: Equatable {
     }
     var syncLabel: String? {
         let parts = [
-            ahead > 0 ? "\(ahead) к отправке" : nil,
-            behind > 0 ? "\(behind) к получению" : nil,
+            ahead > 0 ? tr("%@ к отправке", String(ahead)) : nil,
+            behind > 0 ? tr("%@ к получению", String(behind)) : nil,
         ].compactMap { $0 }
-        return parts.isEmpty ? nil : "Коммиты  ·  " + parts.joined(separator: "  ·  ")
+        return parts.isEmpty ? nil : tr("Коммиты  ·  ") + parts.joined(separator: "  ·  ")
     }
     static func parse(_ text: String, commit: String = "") -> RepoState? {
         var lines = text.split(separator: "\0")[...]
@@ -45,7 +48,12 @@ struct RepoState: Equatable {
 
 struct Accessory: Equatable {
     let name: String
-    let parts: [String]
+    private let levels: [Level]
+    private struct Level: Equatable {
+        let label: String
+        let percent: Int
+    }
+    var parts: [String] { levels.map { tr($0.label) + String($0.percent) + "%" } }
     var symbol: String {
         let key = name.lowercased()
         if key.contains("pods") { return "airpodspro" }
@@ -63,17 +71,17 @@ struct Accessory: Equatable {
             let devices = group["device_connected"] as? [[String: [String: Any]]] ?? []
             for pair in devices {
                 for (name, info) in pair {
-                    var levels = [String]()
+                    var levels = [Level]()
                     for key in info.keys.sorted() where key.lowercased().contains("battery") {
                         let k = key.lowercased()
                         let label =
                             k.contains("left") ? "Л " : k.contains("right") ? "П " : k.contains("case") ? "Кейс " : ""
                         let number = String(describing: info[key] ?? "").filter(\.isNumber)
                         if let value = Int(number), (0...100).contains(value) {
-                            levels.append(label + String(value) + "%")
+                            levels.append(Level(label: label, percent: value))
                         }
                     }
-                    result.append(Accessory(name: name, parts: levels))
+                    result.append(Accessory(name: name, levels: levels))
                 }
             }
         }

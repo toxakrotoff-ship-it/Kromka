@@ -1,13 +1,20 @@
 import AppKit
 
 final class TestDefaults: UserDefaults {
-    private var values: [String: Data] = [:]
-    override func set(_ value: Any?, forKey key: String) { values[key] = value as? Data }
-    override func data(forKey key: String) -> Data? { values[key] }
+    private var values: [String: Any] = [:]
+    override func set(_ value: Any?, forKey key: String) { values[key] = value }
+    override func data(forKey key: String) -> Data? { values[key] as? Data }
+    override func string(forKey key: String) -> String? { values[key] as? String }
 }
 
 extension App {
     func runChecks() {
+        model.language = .ru
+        let selection = statusMenu().item(withTitle: "Язык")!.submenu!
+        selection.performActionForItem(at: selection.indexOfItem(withTitle: "English"))
+        precondition(model.language == .en && AppLanguage.load(model.defaults) == .en)
+        precondition(statusMenu().item(withTitle: "Language")?.submenu?.item(withTitle: "English")?.state == .on)
+        print("PASS language menu selection, persistence and checked state")
         for count in 0...24 {
             let keys = (0..<count).map { "profile-\($0)" }
             for size in WidgetSize.allCases {
@@ -425,21 +432,30 @@ extension App {
             model.appearance.panel.toggle(.calendar)
             model.settings = .panel
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.48) { [self] in
-                capture("panel")
-                model.settings = .effects
-                model.fx.theme = .midnight
-                model.fx.chart = .rings
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [self] in
-                    capture("effects")
-                    clickHeader(x: 140, fromTop: 212)
-                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                        capture("motion")
-                        clickHeader(x: panel.frame.width - 48)
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
-                            precondition(model.settings == nil)
-                            verifyPreferences()
-                        }
-                    }
+                capture("panel-en")
+                model.language = .ru
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in
+                    capture("panel")
+                    precondition(statusMenu().item(withTitle: "Язык") != nil)
+                    checkEffects()
+                }
+            }
+        }
+    }
+
+    private func checkEffects() {
+        model.settings = .effects
+        model.fx.theme = .midnight
+        model.fx.chart = .rings
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) { [self] in
+            capture("effects")
+            clickHeader(x: 140, fromTop: 212)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+                capture("motion")
+                clickHeader(x: panel.frame.width - 48)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+                    precondition(model.settings == nil)
+                    verifyPreferences()
                 }
             }
         }
@@ -447,7 +463,7 @@ extension App {
 
     private func verifyPreferences() {
         let saved = Model(defaults: model.defaults)
-        precondition(saved.fx == model.fx)
+        precondition(saved.language == .ru && saved.fx == model.fx)
         capture("rings")
         precondition(saved.appearance == model.appearance && saved.shelf == model.shelf)
         precondition(!saved.shows(.player) && !saved.shows(.calendar))

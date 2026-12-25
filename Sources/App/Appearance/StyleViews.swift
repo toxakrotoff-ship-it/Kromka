@@ -72,6 +72,7 @@ struct ClockDisplay: View {
 }
 
 struct StyleEditor: View {
+    @Binding var language: AppLanguage
     @Binding var look: Appearance
     @Binding var board: Board
     @Binding var fx: Effects
@@ -117,7 +118,7 @@ struct StyleEditor: View {
             HStack {
                 Text(label).fontWeight(.medium)
                 Spacer()
-                Text(binding.wrappedValue.rawValue).font(.caption).foregroundStyle(.secondary)
+                Text(tr(binding.wrappedValue.rawValue)).font(.caption).foregroundStyle(.secondary)
             }
             HStack(spacing: 4) {
                 ForEach(Hue.allCases, id: \.self) { hue in
@@ -134,7 +135,7 @@ struct StyleEditor: View {
                             }
                             .padding(3).overlay(Circle().strokeBorder(selected ? hue.color : .clear, lineWidth: 1))
                             .frame(maxWidth: .infinity, minHeight: 32)
-                    }.help(hue.rawValue).accessibilityLabel(hue.rawValue)
+                    }.help(tr(hue.rawValue)).accessibilityLabel(tr(hue.rawValue))
                         .accessibilityAddTraits(selected ? .isSelected : [])
                 }
             }
@@ -144,18 +145,19 @@ struct StyleEditor: View {
     private var clock: some View {
         Group {
             HStack(alignment: .bottom, spacing: 16) {
-                choice("Формат", [false, true], $look.clock.twelve) { $0 ? "12 ч" : "24 ч" }
-                Toggle("Секунды", isOn: $look.clock.seconds).toggleStyle(.switch).controlSize(.small)
+                choice(tr("Формат"), [false, true], $look.clock.twelve) { $0 ? tr("12 ч") : tr("24 ч") }
+                Toggle(tr("Секунды"), isOn: $look.clock.seconds).toggleStyle(.switch).controlSize(.small)
                     .frame(height: 34).tint(accent)
             }
-            choice("Размер", ClockSize.allCases, $look.clock.size) { String($0.rawValue) + " пт" }
+            choice(tr("Размер"), ClockSize.allCases, $look.clock.size) { String($0.rawValue) + tr(" пт") }
             VStack(alignment: .leading, spacing: 7) {
-                Text("Шрифт").fontWeight(.medium)
+                Text(tr("Шрифт")).fontWeight(.medium)
                 ForEach(0..<2, id: \.self) { row in
                     HStack(spacing: 6) {
                         ForEach(ClockFace.allCases.dropFirst(row * 4).prefix(4), id: \.self) { face in
-                            sample(face.rawValue, selected: look.clock.face == face, choose: { look.clock.face = face })
-                            {
+                            sample(
+                                tr(face.rawValue), selected: look.clock.face == face, choose: { look.clock.face = face }
+                            ) {
                                 ClockNumerals(face: face, text: "08:24", size: 18)
                                     .frame(height: 25).foregroundStyle(look.clock.ink.color)
                             }
@@ -163,7 +165,7 @@ struct StyleEditor: View {
                     }
                 }
             }
-            palette("Цвет часов", $look.clock.ink)
+            palette(tr("Цвет часов"), $look.clock.ink)
         }
     }
 
@@ -191,15 +193,15 @@ struct StyleEditor: View {
         let tint = (options.match ? look.clock.ink : options.ink).color
         let now = Date()
         return Group {
-            choice("Формат даты", DateLook.allCases, $look.clock.dateLook) { $0.rawValue }
+            choice(tr("Формат даты"), DateLook.allCases, $look.clock.dateLook) { tr($0.rawValue) }
             if look.clock.dateLook != .hidden {
                 VStack(alignment: .leading, spacing: 7) {
-                    Text("Стиль").fontWeight(.medium)
+                    Text(tr("Стиль")).fontWeight(.medium)
                     ForEach(0..<2, id: \.self) { row in
                         HStack(spacing: 7) {
                             ForEach(DateFace.allCases.dropFirst(row * 2).prefix(2), id: \.self) { face in
                                 sample(
-                                    face.rawValue, selected: options.face == face,
+                                    tr(face.rawValue), selected: options.face == face,
                                     choose: { look.clock.dateStyle.face = face }
                                 ) {
                                     DateLabel(
@@ -211,21 +213,22 @@ struct StyleEditor: View {
                         }
                     }
                 }
-                choice("Расположение", DateSide.allCases, $look.clock.side) { $0.rawValue }
-                choice("Размер", DateSize.allCases, $look.clock.dateStyle.size) { String($0.rawValue) + " пт" }
-                Toggle("В цвет часов", isOn: $look.clock.dateStyle.match)
+                choice(tr("Расположение"), DateSide.allCases, $look.clock.side) { tr($0.rawValue) }
+                choice(tr("Размер"), DateSize.allCases, $look.clock.dateStyle.size) { String($0.rawValue) + tr(" пт") }
+                Toggle(tr("В цвет часов"), isOn: $look.clock.dateStyle.match)
                     .toggleStyle(.switch).controlSize(.small).tint(accent).frame(
                         maxWidth: .infinity, alignment: .leading)
-                if !options.match { palette("Цвет даты", $look.clock.dateStyle.ink) }
+                if !options.match { palette(tr("Цвет даты"), $look.clock.dateStyle.ink) }
             }
         }
     }
 
     private var panel: some View {
         Group {
-            palette("Акцент", $look.panel.accent)
-            choice("Стекло", GlassStyle.allCases, $look.panel.glass) { $0.rawValue }.disabled(opaque)
-            if opaque { Text("В macOS включено снижение прозрачности").font(.caption).foregroundStyle(.secondary) }
+            choice(tr("Язык"), AppLanguage.allCases, $language) { $0.title }
+            palette(tr("Акцент"), $look.panel.accent)
+            choice(tr("Стекло"), GlassStyle.allCases, $look.panel.glass) { tr($0.rawValue) }.disabled(opaque)
+            if opaque { Text(tr("В macOS включено снижение прозрачности")).font(.caption).foregroundStyle(.secondary) }
             BoardSetup(board: $board, panel: $look.panel, accent: accent)
             AmbientSettings(board: $board, tint: accent)
         }
@@ -233,7 +236,7 @@ struct StyleEditor: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            segments(StyleTab.allCases, current: tab, label: { Text($0.rawValue) }, choose: select)
+            segments(StyleTab.allCases, current: tab, label: { Text(tr($0.rawValue)) }, choose: select)
             if tab == .clock {
                 clock
             } else if tab == .date {
@@ -257,10 +260,10 @@ struct StyleEditor: View {
             } label: {
                 Label(
                     tab == .clock
-                        ? "Сбросить настройки часов"
+                        ? tr("Сбросить настройки часов")
                         : tab == .date
-                            ? "Сбросить настройки даты"
-                            : tab == .panel ? "Сбросить настройки панели" : "Сбросить эффекты",
+                            ? tr("Сбросить настройки даты")
+                            : tab == .panel ? tr("Сбросить настройки панели") : tr("Сбросить эффекты"),
                     systemImage: "arrow.counterclockwise"
                 )
                 .font(.system(size: 12)).foregroundStyle(.secondary)

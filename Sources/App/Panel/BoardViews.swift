@@ -53,7 +53,7 @@ struct PageBar: View {
                 Button {
                     m.board.mini = false
                 } label: {
-                    Label("Все виджеты", systemImage: "arrow.up.left.and.arrow.down.right").frame(height: 21)
+                    Label(tr("Все виджеты"), systemImage: "arrow.up.left.and.arrow.down.right").frame(height: 21)
                 }
                 Spacer()
             } else {
@@ -62,7 +62,7 @@ struct PageBar: View {
                         m.switchPage(i)
                     } label: {
                         Label(
-                            i == 0 ? "Главная" : "Инструменты",
+                            i == 0 ? tr("Главная") : tr("Инструменты"),
                             systemImage: i == 0 ? "square.grid.2x2" : "wrench.and.screwdriver"
                         )
                         .frame(maxWidth: .infinity, minHeight: 25)
@@ -75,7 +75,7 @@ struct PageBar: View {
                     m.board.mini = true
                 } label: {
                     Image(systemName: "arrow.down.right.and.arrow.up.left").frame(width: 29, height: 25)
-                }.help("Мини-режим")
+                }.help(tr("Мини-режим"))
             }
         }.font(.system(size: 11.5, weight: .semibold)).padding(2)
             .background(.white.opacity(m.board.mini ? 0 : 0.055), in: RoundedRectangle(cornerRadius: 10))
@@ -92,13 +92,13 @@ struct BoardSetup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("Виджеты").fontWeight(.semibold)
+                Text(tr("Виджеты")).fontWeight(.semibold)
                 Spacer()
-                Text("Перетаскивай за ≡").font(.caption).foregroundStyle(.secondary)
+                Text(tr("Перетаскивай за ≡")).font(.caption).foregroundStyle(.secondary)
             }
-            Picker("Экран", selection: $page) {
-                Text("Главная").tag(0)
-                Text("Инструменты").tag(1)
+            Picker(tr("Экран"), selection: $page) {
+                Text(tr("Главная")).tag(0)
+                Text(tr("Инструменты")).tag(1)
             }.labelsHidden().pickerStyle(.segmented)
             VStack(spacing: 1) {
                 ForEach(board.page(page), id: \.self) { key in
@@ -110,25 +110,27 @@ struct BoardSetup: View {
                         Spacer(minLength: 0)
                         Menu {
                             ForEach(WidgetSize.allCases, id: \.self) { value in
-                                Button(value.pick("Компактный", "Обычный", "Крупный")) { board.sizes[key] = value }
+                                Button(value.pick(tr("Компактный"), tr("Обычный"), tr("Крупный"))) {
+                                    board.sizes[key] = value
+                                }
                             }
                         } label: {
                             Text(board.size(key).rawValue).fontWeight(.bold).foregroundStyle(accent)
                                 .frame(width: 25, height: 22).background(
                                     accent.opacity(0.11), in: RoundedRectangle(cornerRadius: 6))
-                        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help("Размер")
+                        }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize().help(tr("Размер"))
                         Button {
                             board.fold(key)
                         } label: {
                             Image(systemName: board.folded.contains(key) ? "chevron.right" : "chevron.down").frame(
                                 width: 22, height: 26)
-                        }.help("Свернуть или развернуть")
+                        }.help(tr("Свернуть или развернуть"))
                         Button {
                             board.swapPage(key)
                         } label: {
                             Image(systemName: page == 0 ? "arrow.right.square" : "arrow.left.square").frame(
                                 width: 23, height: 26)
-                        }.help("Перенести на другой экран")
+                        }.help(tr("Перенести на другой экран"))
                         Toggle(
                             key.label,
                             isOn: Binding(
@@ -152,7 +154,7 @@ struct BoardSetup: View {
                             target = over ? key : nil
                         }
                 }
-                if board.page(page).isEmpty { Text("Перенеси виджет с другого экрана").font(.caption).padding(8) }
+                if board.page(page).isEmpty { Text(tr("Перенеси виджет с другого экрана")).font(.caption).padding(8) }
             }.background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 12))
         }
     }
@@ -163,15 +165,15 @@ struct AmbientSettings: View {
     let tint: Color
     var body: some View {
         VStack(spacing: 8) {
-            setting("Тема по времени", $board.auto)
+            setting(tr("Тема по времени"), $board.auto)
             if board.auto {
                 HStack {
                     selector("07:00", $board.day)
                     selector("20:00", $board.night)
                 }.controlSize(.small)
             }
-            setting("Фон по времени суток", $board.dynamic)
-            setting("Световой сигнал у края", $board.edge)
+            setting(tr("Фон по времени суток"), $board.dynamic)
+            setting(tr("Световой сигнал у края"), $board.edge)
         }.tint(tint)
     }
     private func setting(_ title: String, _ flag: Binding<Bool>) -> some View {
@@ -213,16 +215,16 @@ struct WidgetFrame<Content: View>: View {
             }
         }.contextMenu {
             if !m.board.mini && !m.editing {
-                Button(m.folded(section) ? "Развернуть" : "Свернуть") { m.board.fold(section) }
-                Menu("Размер") {
+                Button(m.folded(section) ? tr("Развернуть") : tr("Свернуть")) { m.board.fold(section) }
+                Menu(tr("Размер")) {
                     ForEach(WidgetSize.allCases, id: \.self) { size in
-                        Button(size.pick("S · Компактный", "M · Обычный", "L · Крупный")) {
+                        Button(size.pick(tr("S · Компактный"), tr("M · Обычный"), tr("L · Крупный"))) {
                             m.board.sizes[section] = size
                         }
                     }
                 }
-                Button(m.page == 0 ? "На экран инструментов" : "На главный экран") { m.board.swapPage(section) }
-                Button("Порядок виджетов…") { m.customize(.panel) }
+                Button(m.page == 0 ? tr("На экран инструментов") : tr("На главный экран")) { m.board.swapPage(section) }
+                Button(tr("Порядок виджетов…")) { m.customize(.panel) }
             }
         }
     }

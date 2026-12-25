@@ -2,14 +2,15 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+<key>CFBundleDevelopmentRegion</key><string>ru</string>
 <key>CFBundleIdentifier</key><string>local.krotov.Kromka</string>
 <key>CFBundleName</key><string>Кромка</string>
 <key>CFBundleDisplayName</key><string>Кромка</string>
 <key>CFBundleExecutable</key><string>Kromka</string>
 <key>CFBundleIconFile</key><string>Kromka.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>17</string>
-<key>CFBundleShortVersionString</key><string>2.1.0</string>
+<key>CFBundleVersion</key><string>18</string>
+<key>CFBundleShortVersionString</key><string>2.2.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>SUFeedURL</key><string>https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/appcast.xml</string>
 <key>SUPublicEDKey</key><string>mDbe6PHAc1Lu9fdMzG1z7c/icMfezV+yI773u+1JIiU=</string>

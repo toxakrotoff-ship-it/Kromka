@@ -254,13 +254,13 @@ struct ClipWidget: View {
     @FocusState private var focus: Bool
     var body: some View {
         let matches = clips.history.filter {
-            search.isEmpty || ($0.text ?? "Изображение").localizedCaseInsensitiveContains(search)
+            search.isEmpty || ($0.text ?? tr("Изображение")).localizedCaseInsensitiveContains(search)
         }
         let count = size.pick(2, 4, 8)
         VStack(spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: "doc.on.clipboard").foregroundStyle(tint)
-                Text("Буфер обмена").fontWeight(.semibold)
+                Text(tr("Буфер обмена")).fontWeight(.semibold)
                 Text(String(clips.history.count)).foregroundStyle(.secondary)
                 Spacer()
                 Button {
@@ -268,11 +268,11 @@ struct ClipWidget: View {
                 } label: {
                     Image(systemName: clips.enabled ? "pause.fill" : "play.fill").frame(width: 22, height: 22)
                 }
-                .help(clips.enabled ? "Приостановить запись" : "Возобновить")
+                .help(clips.enabled ? tr("Приостановить запись") : tr("Возобновить"))
                 Menu {
-                    Button("Добавить текущее") { clips.capture(manual: true) }.disabled(!clips.enabled)
-                    Button("Очистить незакреплённые") { clips.history.removeAll { !$0.pinned } }
-                    Button("Настройки вставки macOS") {
+                    Button(tr("Добавить текущее")) { clips.capture(manual: true) }.disabled(!clips.enabled)
+                    Button(tr("Очистить незакреплённые")) { clips.history.removeAll { !$0.pinned } }
+                    Button(tr("Настройки вставки macOS")) {
                         NSWorkspace.shared.open(
                             URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Pasteboard")!)
                     }
@@ -283,7 +283,7 @@ struct ClipWidget: View {
             if size != .small || !matches.isEmpty || !search.isEmpty {
                 HStack {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                    TextField("Поиск по истории", text: $search).textFieldStyle(.plain).focused($focus)
+                    TextField(tr("Поиск по истории"), text: $search).textFieldStyle(.plain).focused($focus)
                         .onChange(of: focus) { _, active in m.typing = active }
                     if !search.isEmpty {
                         Button {
@@ -296,11 +296,11 @@ struct ClipWidget: View {
                     .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
             }
             if !clips.enabled || !clips.message.isEmpty {
-                Text(clips.enabled ? clips.message : "История на паузе · нажми ▶ для записи").font(.caption)
+                Text(clips.enabled ? tr(clips.message) : tr("История на паузе · нажми ▶ для записи")).font(.caption)
                     .foregroundStyle(tint)
             }
             if matches.isEmpty {
-                Text(search.isEmpty ? "Здесь появятся новые копии · до 30" : "Ничего не найдено").font(.caption)
+                Text(search.isEmpty ? tr("Здесь появятся новые копии · до 30") : tr("Ничего не найдено")).font(.caption)
                     .foregroundStyle(.secondary)
             }
             ForEach(matches.prefix(all ? matches.count : count)) { entry in
@@ -314,31 +314,32 @@ struct ClipWidget: View {
                             } else {
                                 Image(systemName: entry.symbol).foregroundStyle(tint).frame(width: 18)
                             }
-                            Text(verbatim: entry.text.map { String($0.prefix(360)) } ?? "Изображение").lineLimit(
+                            Text(verbatim: entry.text.map { String($0.prefix(360)) } ?? tr("Изображение")).lineLimit(
                                 size == .large ? 3 : 1
                             ).truncationMode(.middle)
                             Spacer(minLength: 0)
                         }.frame(minHeight: 25)
-                    }.help("Скопировать без форматирования")
+                    }.help(tr("Скопировать без форматирования"))
                     Button {
                         clips.change(entry, delete: false)
                     } label: {
                         Image(systemName: entry.pinned ? "pin.fill" : "pin").foregroundStyle(
                             entry.pinned ? tint : .white.opacity(0.6)
                         ).frame(width: 21, height: 24)
-                    }.help(entry.pinned ? "Открепить" : "Закрепить на этом Mac")
+                    }.help(entry.pinned ? tr("Открепить") : tr("Закрепить на этом Mac"))
                     Button {
                         clips.copy(entry, paste: true, model: m)
                     } label: {
                         Image(systemName: "arrow.turn.down.left").frame(width: 21, height: 24)
                     }
-                    .help("Вставить в предыдущее приложение")
+                    .help(tr("Вставить в предыдущее приложение"))
                 }.font(.system(size: 12)).contextMenu {
-                    Button("Удалить из истории") { clips.change(entry, delete: true) }
+                    Button(tr("Удалить из истории")) { clips.change(entry, delete: true) }
                 }
             }
             if matches.count > count {
-                Button(all ? "Свернуть список" : "Все записи · \(matches.count)") { all.toggle() }.foregroundStyle(tint)
+                Button(all ? tr("Свернуть список") : tr("Все записи · %@", String(matches.count))) { all.toggle() }
+                    .foregroundStyle(tint)
                     .font(.caption)
             }
         }.padding(11).background(.white.opacity(0.06), in: RoundedRectangle(cornerRadius: 14))

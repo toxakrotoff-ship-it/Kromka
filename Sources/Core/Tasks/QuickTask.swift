@@ -19,28 +19,39 @@ enum QuickTask {
             return captures
         }
         func number(_ value: String) -> Int { Int(value) ?? 0 }
+        func duration(_ match: [String]) -> Int {
+            let hours = ["ч", "h"].contains(String(match[2].lowercased().prefix(1)))
+            return number(match[1]) * (hours ? 60 : 1)
+        }
+        let ruInterval = #"(\d{1,3})\s*(мин\p{L}*|м|час\p{L}*|ч)"#
+        let enInterval = #"(\d{1,3})\s*(minutes?|mins?|m|hours?|hrs?|h)"#
         var info = TaskDetails()
         if let tag = take(#"(?<!\S)#([\p{L}\p{N}_-]+)"#) { info.tag = tag[1] }
-        if take(#"(?<!\S)!{1,3}(?!\S)|\bсрочно\b"#) != nil { info.importance = .high }
-        if take(#"\b(каждый день|ежедневно)\b"#) != nil {
+        if take(#"(?<!\S)!{1,3}(?!\S)|\b(?:срочно|urgent)\b"#) != nil { info.importance = .high }
+        if take(#"\b(каждый день|ежедневно|every day|daily)\b"#) != nil {
             info.cycle = .daily
-        } else if take(#"\bпо будням\b"#) != nil {
+        } else if take(#"\b(?:по будням|(?:on )?weekdays|every weekday)\b"#) != nil {
             info.cycle = .business
-        } else if take(#"\b(каждую неделю|еженедельно)\b"#) != nil {
+        } else if take(#"\b(каждую неделю|еженедельно|every week|weekly)\b"#) != nil {
             info.cycle = .weekly
-        } else if take(#"\b(каждый месяц|ежемесячно)\b"#) != nil {
+        } else if take(#"\b(каждый месяц|ежемесячно|every month|monthly)\b"#) != nil {
             info.cycle = .monthly
         }
         var due = manual
         var alert = reminder
         if due == nil {
-            if let rel = take(#"\bчерез\s+(\d{1,3})\s*(мин\p{L}*|м|час\p{L}*|ч)\b"#) {
-                let minutes = number(rel[1]) * (rel[2].lowercased().hasPrefix("ч") ? 60 : 1)
+            if let rel = take(#"\bчерез\s+\#(ruInterval)\b"#) ?? take(#"\bin\s+\#(enInterval)\b"#) {
+                let minutes = duration(rel)
                 due = Deadline(now.addingTimeInterval(Double(minutes * 60)), timed: true, calendar: calendar)
             } else {
                 var date: Date?
-                if let day = take(#"\b(сегодня|завтра|послезавтра)\b"#) {
-                    let offset = ["сегодня": 0, "завтра": 1, "послезавтра": 2][day[1].lowercased()]!
+                if let day = take(#"\b(сегодня|завтра|послезавтра|today|tomorrow|(?:the )?day after tomorrow)\b"#) {
+                    let offset: Int
+                    switch day[1].lowercased() {
+                    case "сегодня", "today": offset = 0
+                    case "завтра", "tomorrow": offset = 1
+                    default: offset = 2
+                    }
                     date = calendar.date(byAdding: .day, value: offset, to: now)
                 } else if let day = take(#"(?<!\S)(\d{1,2})\.(\d{1,2})(?:\.(\d{4}))?(?!\S)"#) {
                     let y = Int(day[3]) ?? calendar.component(.year, from: now)
@@ -53,7 +64,7 @@ enum QuickTask {
                         day[3].isEmpty && calendar.compare(value, to: now, toGranularity: .day) == .orderedAscending
                         ? calendar.date(byAdding: .year, value: 1, to: value) : value
                 }
-                if let t = take(#"(?<!\S)(?:в\s+)?([01]?\d|2[0-3]):([0-5]\d)(?!\S)"#),
+                if let t = take(#"(?<!\S)(?:(?:в|at)\s+)?([01]?\d|2[0-3]):([0-5]\d)(?!\S)"#),
                     var when = calendar.date(
                         bySettingHour: number(t[1]), minute: number(t[2]), second: 0, of: date ?? now)
                 {
@@ -65,8 +76,10 @@ enum QuickTask {
                     due = Deadline(now, timed: false, calendar: calendar)
                 }
             }
-            if due?.hasTime == true, let lead = take(#"\bза\s+(\d{1,3})\s*(мин\p{L}*|м|час\p{L}*|ч)\b"#) {
-                let minutes = number(lead[1]) * (lead[2].lowercased().hasPrefix("ч") ? 60 : 1)
+            if due?.hasTime == true,
+                let lead = take(#"\bза\s+\#(ruInterval)\b"#) ?? take(#"\b\#(enInterval)\s+before\b"#)
+            {
+                let minutes = duration(lead)
                 guard minutes <= 2939 else { return Todo(title: raw) }
                 alert = .before(minutes)
             }

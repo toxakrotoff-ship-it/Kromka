@@ -6,7 +6,7 @@ for (let i = 0; i < 38; i++) {
 }
 
 const controls = document.querySelector('.switch')
-const shots = document.querySelectorAll('.screens a')
+const shots = document.querySelectorAll(`.screens a[lang="${document.documentElement.lang}"]`)
 const buttons = controls.querySelectorAll('button')
 buttons.forEach((button, index) => {
   button.addEventListener('click', () => {

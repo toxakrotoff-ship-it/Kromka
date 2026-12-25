@@ -32,8 +32,8 @@ struct DeadlineButton: View {
                     .frame(width: 28, height: 28).foregroundStyle(.white.opacity(0.6))
             }
         }
-        .help(due == nil ? "Указать срок" : "Изменить или убрать срок")
-        .accessibilityLabel(due.map { "Срок " + $0.label(at: Date()) } ?? "Указать срок")
+        .help(due == nil ? tr("Указать срок") : tr("Изменить или убрать срок"))
+        .accessibilityLabel(due.map { tr("Срок ") + $0.label(at: Date()) } ?? tr("Указать срок"))
         .popover(isPresented: open, arrowEdge: .trailing) {
             DeadlineEditor(
                 original: due, reminder: reminder, snoozedUntil: snoozedUntil, tint: tint, alerts: model.alerts
@@ -131,7 +131,11 @@ private struct DeadlineEditor: View {
         let first = calendar.dateInterval(of: .month, for: month)!.start
         let offset = (calendar.component(.weekday, from: first) + 5) % 7
         let length = calendar.range(of: .day, in: .month, for: first)!.count
-        let locale = Locale(identifier: "ru_RU")
+        let locale = Localization.shared.locale
+        let formatter = DateFormatter()
+        formatter.locale = locale
+        let names = formatter.shortStandaloneWeekdaySymbols!
+        let weekdays = (1...7).map { names[$0 % 7].capitalized(with: locale) }
         let title = first.formatted(.dateTime.month(.wide).year().locale(locale)).capitalized(with: locale)
         return VStack(spacing: 3) {
             HStack {
@@ -142,7 +146,7 @@ private struct DeadlineEditor: View {
                 monthArrow(1)
             }
             HStack(spacing: 0) {
-                ForEach(["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"], id: \.self) { name in
+                ForEach(weekdays, id: \.self) { name in
                     Text(name).font(.system(size: 11, weight: .medium)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity)
                 }
@@ -168,7 +172,7 @@ private struct DeadlineEditor: View {
         } label: {
             Image(systemName: step < 0 ? "chevron.left" : "chevron.right")
                 .frame(width: 30, height: 26).contentShape(Rectangle())
-        }.accessibilityLabel(step < 0 ? "Предыдущий месяц" : "Следующий месяц")
+        }.accessibilityLabel(step < 0 ? tr("Предыдущий месяц") : tr("Следующий месяц"))
     }
 
     private func dayButton(_ date: Date) -> some View {
@@ -190,7 +194,7 @@ private struct DeadlineEditor: View {
     private var reminderControls: some View {
         VStack(spacing: 7) {
             HStack(spacing: 4) {
-                Toggle("Напомнить", isOn: $enabled).toggleStyle(.switch).controlSize(.small)
+                Toggle(tr("Напомнить"), isOn: $enabled).toggleStyle(.switch).controlSize(.small)
                 Spacer(minLength: 0)
                 if enabled && timed {
                     Menu {
@@ -200,20 +204,20 @@ private struct DeadlineEditor: View {
                                 lead = minutes
                             }
                         }
-                        Button("Своё…") {
+                        Button(tr("Своё…")) {
                             custom = true
                             if lead == 0 { lead = 10 }
                         }
                     } label: {
                         HStack(spacing: 4) {
-                            Text(custom ? "Своё" : Reminder.intervalLabel(lead))
+                            Text(custom ? tr("Своё") : Reminder.intervalLabel(lead))
                             Image(systemName: "chevron.down").font(.caption2)
                         }.font(.system(size: 12, weight: .semibold)).foregroundStyle(tint)
                             .padding(.horizontal, 8).frame(height: 25).background(tint.opacity(0.12), in: Capsule())
                     }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 } else if enabled {
                     DatePicker(
-                        "Когда напомнить",
+                        tr("Когда напомнить"),
                         selection: Binding(
                             get: { alarm },
                             set: {
@@ -226,32 +230,35 @@ private struct DeadlineEditor: View {
             }.frame(height: 28)
             if timed && enabled && custom {
                 HStack(spacing: 6) {
-                    Text("За")
-                    Picker("Часы", selection: Binding(get: { lead / 60 }, set: { lead = $0 * 60 + lead % 60 })) {
+                    Text(tr("За"))
+                    Picker(
+                        tr("Количество часов"),
+                        selection: Binding(get: { lead / 60 }, set: { lead = $0 * 60 + lead % 60 })
+                    ) {
                         ForEach(0...48, id: \.self) { Text(String($0)).tag($0) }
                     }.labelsHidden().frame(width: 62)
                         .padding(.vertical, 3).background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
-                    Text("ч")
-                    Picker("Минуты", selection: Binding(get: { lead % 60 }, set: { lead = lead / 60 * 60 + $0 })) {
+                    Text(tr("ч"))
+                    Picker(tr("Минуты"), selection: Binding(get: { lead % 60 }, set: { lead = lead / 60 * 60 + $0 })) {
                         ForEach(0..<60, id: \.self) { Text(String($0)).tag($0) }
                     }.labelsHidden().frame(width: 62)
                         .padding(.vertical, 3).background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 7))
-                    Text("мин")
+                    Text(tr("мин"))
                 }.controlSize(.small)
             }
             if enabled {
                 if alerts.state == .blocked {
-                    Button("Разрешить уведомления в macOS ↗") { alerts.manage() }
+                    Button(tr("Разрешить уведомления в macOS ↗")) { alerts.manage() }
                         .font(.caption).foregroundStyle(.orange)
                 } else if let snoozedUntil, original == selection, originalRule == rule, snoozedUntil > Date() {
                     Label(
-                        "Повтор · " + Deadline.timed(snoozedUntil).label(at: Date()),
+                        tr("Повтор · ") + Deadline.timed(snoozedUntil).label(at: Date()),
                         systemImage: "clock.arrow.circlepath"
                     )
                     .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(tint)
                 } else if let fire = rule.fireDate(for: selection) {
                     if fire <= Date() {
-                        Text("Время напоминания уже прошло").font(.caption).foregroundStyle(.orange)
+                        Text(tr("Время напоминания уже прошло")).font(.caption).foregroundStyle(.orange)
                     } else {
                         Label(Deadline.timed(fire).label(at: Date()), systemImage: "bell.fill")
                             .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(tint)
@@ -274,12 +281,12 @@ private struct DeadlineEditor: View {
     var body: some View {
         VStack(spacing: 10) {
             HStack {
-                Text("Срок задачи").font(.system(size: 15, weight: .semibold))
+                Text(tr("Срок задачи")).font(.system(size: 15, weight: .semibold))
                 Spacer()
                 Button(action: cancel) {
                     Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
                 }
-                .accessibilityLabel("Отмена")
+                .accessibilityLabel(tr("Отмена"))
             }
             HStack(spacing: 6) {
                 ForEach(0...1, id: \.self) { offset in
@@ -289,7 +296,7 @@ private struct DeadlineEditor: View {
                         day = target
                         month = target
                     } label: {
-                        Text(offset == 0 ? "Сегодня" : "Завтра")
+                        Text(offset == 0 ? tr("Сегодня") : tr("Завтра"))
                             .frame(maxWidth: .infinity, minHeight: 27)
                             .foregroundStyle(selected ? tint : Color.white)
                             .background(
@@ -301,25 +308,25 @@ private struct DeadlineEditor: View {
             monthGrid
             Divider()
             HStack {
-                Toggle("Время", isOn: $timed).toggleStyle(.switch).controlSize(.small)
+                Toggle(tr("Время"), isOn: $timed).toggleStyle(.switch).controlSize(.small)
                 Spacer()
                 if timed {
-                    DatePicker("Время", selection: $time, displayedComponents: .hourAndMinute)
+                    DatePicker(tr("Время"), selection: $time, displayedComponents: .hourAndMinute)
                         .datePickerStyle(.stepperField).labelsHidden().fixedSize()
                 } else {
-                    Text("Весь день").foregroundStyle(.secondary)
+                    Text(tr("Весь день")).foregroundStyle(.secondary)
                 }
             }.frame(height: 28)
             reminderControls
             HStack {
                 if original != nil {
-                    Button("Убрать срок") { save(nil, nil) }.foregroundStyle(.secondary)
+                    Button(tr("Убрать срок")) { save(nil, nil) }.foregroundStyle(.secondary)
                 }
                 Spacer()
                 Button {
                     save(selection, rule)
                 } label: {
-                    Text("Готово").fontWeight(.semibold).foregroundStyle(.black)
+                    Text(tr("Готово")).fontWeight(.semibold).foregroundStyle(.black)
                         .padding(.horizontal, 17).frame(height: 30).background(tint, in: Capsule())
                 }
             }
@@ -330,6 +337,6 @@ private struct DeadlineEditor: View {
                     colors: [Color(red: 0.14, green: 0.17, blue: 0.22), Color(red: 0.07, green: 0.075, blue: 0.12)],
                     startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14)
             )
-            .environment(\.locale, Locale(identifier: "ru_RU")).preferredColorScheme(.dark)
+            .environment(\.locale, Localization.shared.locale).preferredColorScheme(.dark)
     }
 }

@@ -9,6 +9,7 @@ import Foundation
     static let midnight = Date(timeIntervalSince1970: 7)
 
     static func main() throws {
+        try testLocalization()
         testOutages()
         testLocalTools()
         testUsageHistory()

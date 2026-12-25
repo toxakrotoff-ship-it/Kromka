@@ -38,11 +38,11 @@ enum Deadline: Codable, Equatable {
         ).day
         let day: String
         switch offset {
-        case 0: day = "Сегодня"
-        case 1: day = "Завтра"
-        case -1: day = "Вчера"
+        case 0: day = tr("Сегодня")
+        case 1: day = tr("Завтра")
+        case -1: day = tr("Вчера")
         default:
-            var fmt = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+            var fmt = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Localization.shared.locale)
             fmt.timeZone = calendar.timeZone
             if !calendar.isDate(now, equalTo: deadline, toGranularity: .year) { fmt = fmt.year(.twoDigits) }
             day = deadline.formatted(fmt)
@@ -79,11 +79,11 @@ enum Reminder: Codable, Equatable {
     }
 
     static func intervalLabel(_ minutes: Int) -> String {
-        if minutes == 0 { return "В срок" }
+        if minutes == 0 { return tr("В срок") }
         let h = minutes / 60
         let m = minutes % 60
-        if h == 0 { return "За \(m) мин" }
-        if m == 0 { return "За \(h) ч" }
-        return "За \(h) ч \(m) мин"
+        if h == 0 { return tr("За %@ мин", String(m)) }
+        if m == 0 { return tr("За %@ ч", String(h)) }
+        return tr("За %@ ч %@ мин", String(h), String(m))
     }
 }

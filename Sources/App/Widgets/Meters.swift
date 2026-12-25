@@ -26,7 +26,9 @@ struct BatteryLine: View {
     let state: Battery
     let tint: Color
     let pulse: Bool
-    private var description: String { state.charging ? "Заряжается" : state.plugged ? "От сети" : "От батареи" }
+    private var description: String {
+        state.charging ? tr("Заряжается") : state.plugged ? tr("От сети") : tr("От батареи")
+    }
     var body: some View {
         HStack(spacing: 6) {
             Image(systemName: state.plugged ? "bolt.fill" : "battery.50percent").foregroundStyle(tint)

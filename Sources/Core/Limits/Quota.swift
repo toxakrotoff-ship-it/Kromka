@@ -6,10 +6,10 @@ struct Quota: Equatable, Identifiable {
     let remaining: Double
     let reset: Date?
     var window: String {
-        if minutes == 10080 { return "Неделя" }
-        if minutes == 1440 { return "Сутки" }
-        if minutes <= 0 { return "Лимит" }
-        return minutes % 60 == 0 ? "\(minutes / 60) ч" : "\(minutes) мин"
+        if minutes == 10080 { return tr("Неделя") }
+        if minutes == 1440 { return tr("Сутки") }
+        if minutes <= 0 { return tr("Лимит") }
+        return minutes % 60 == 0 ? tr("%@ ч", String(minutes / 60)) : tr("%@ мин", String(minutes))
     }
     static func parse(_ result: [String: Any]) -> [Quota] {
         let groups = result["rateLimitsByLimitId"] as? [String: Any]

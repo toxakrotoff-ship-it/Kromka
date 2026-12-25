@@ -8,8 +8,10 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
     )
     private var updater: SPUUpdater { controller.updater }
     private weak var statusButton: NSStatusBarButton?
+    private var availableVersion: String?
+    private var started = false
     private let check = NSMenuItem(
-        title: "Проверить обновления…",
+        title: tr("Проверить обновления…"),
         action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
         keyEquivalent: "")
 
@@ -17,14 +19,20 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
         self.statusButton = statusButton
         menu.addItem(.separator())
         let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
-        menu.addItem(withTitle: "Кромка " + version, action: nil, keyEquivalent: "")
+        menu.addItem(withTitle: tr("Кромка ") + version, action: nil, keyEquivalent: "")
+        check.menu?.removeItem(check)
+        refreshTitle()
         check.target = controller
         menu.addItem(check)
-        menu.addItem(withTitle: "Проверять автоматически", action: #selector(toggleChecks), keyEquivalent: "").target =
+        menu.addItem(withTitle: tr("Проверять автоматически"), action: #selector(toggleChecks), keyEquivalent: "")
+            .target =
             self
-        menu.addItem(withTitle: "Устанавливать при выходе", action: #selector(toggleDownloads), keyEquivalent: "")
+        menu.addItem(withTitle: tr("Устанавливать при выходе"), action: #selector(toggleDownloads), keyEquivalent: "")
             .target = self
-        controller.startUpdater()
+        if !started {
+            started = true
+            controller.startUpdater()
+        }
     }
 
     func validateMenuItem(_ item: NSMenuItem) -> Bool {
@@ -50,12 +58,23 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
         _ show: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
     ) {
         guard !state.userInitiated else { return }
-        check.title = "Доступна Кромка " + update.displayVersionString + "…"
-        statusButton?.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: check.title)
+        availableVersion = update.displayVersionString
+        refreshTitle()
     }
 
     func standardUserDriverWillFinishUpdateSession() {
-        check.title = "Проверить обновления…"
-        statusButton?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Кромка")
+        availableVersion = nil
+        refreshTitle()
+    }
+
+    private func refreshTitle() {
+        if let availableVersion {
+            check.title = tr("Доступна Кромка ") + availableVersion + "…"
+            statusButton?.image = NSImage(
+                systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: check.title)
+        } else {
+            check.title = tr("Проверить обновления…")
+            statusButton?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: tr("Кромка"))
+        }
     }
 }

@@ -19,20 +19,20 @@ struct TaskAlert: Equatable {
         fire = todo.snoozedUntil ?? date
         localDay = !due.hasTime && todo.snoozedUntil == nil
         if todo.snoozedUntil != nil {
-            var format = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Locale(identifier: "ru_RU"))
+            var format = Date.FormatStyle.dateTime.day().month(.abbreviated).locale(Localization.shared.locale)
             format.timeZone = calendar.timeZone
             if due.hasTime { format = format.hour().minute() }
-            body = "Повтор · Срок " + due.date(in: calendar).formatted(format)
+            body = tr("Повтор · Срок ") + due.date(in: calendar).formatted(format)
         } else if case .before(let minutes) = rule {
             var format = Date.FormatStyle.dateTime.day().month(.abbreviated).hour().minute().locale(
-                Locale(identifier: "ru_RU"))
+                Localization.shared.locale)
             format.timeZone = calendar.timeZone
             body =
                 minutes == 0
-                ? "Наступил срок задачи"
-                : "Срок " + due.date().formatted(format) + " · " + Reminder.intervalLabel(minutes).lowercased()
+                ? tr("Наступил срок задачи")
+                : tr("Срок ") + due.date().formatted(format) + " · " + Reminder.intervalLabel(minutes).lowercased()
         } else {
-            body = "Срок задачи сегодня"
+            body = tr("Срок задачи сегодня")
         }
     }
 
