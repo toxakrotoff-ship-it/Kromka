@@ -8,9 +8,18 @@
 <key>CFBundleExecutable</key><string>Kromka</string>
 <key>CFBundleIconFile</key><string>Kromka.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>16</string>
-<key>CFBundleShortVersionString</key><string>2.0.3</string>
+<key>CFBundleVersion</key><string>17</string>
+<key>CFBundleShortVersionString</key><string>2.1.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>SUFeedURL</key><string>https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/appcast.xml</string>
+<key>SUPublicEDKey</key><string>mDbe6PHAc1Lu9fdMzG1z7c/icMfezV+yI773u+1JIiU=</string>
+<key>SURequireSignedFeed</key><true/>
+<key>SUVerifyUpdateBeforeExtraction</key><true/>
+<key>SUAllowsPackageUpdates</key><false/>
+<key>SUAllowsKeyRotationBeforeExtraction</key><false/>
+<key>SUEnableAutomaticChecks</key><true/>
+<key>SUAutomaticallyUpdate</key><true/>
+<key>SUScheduledCheckInterval</key><integer>86400</integer>
 <key>LSUIElement</key><true/>
 <key>NSCalendarsFullAccessUsageDescription</key><string>Чтобы показать ближайшие события на сегодня. Кромка не меняет календарь.</string>
 </dict>

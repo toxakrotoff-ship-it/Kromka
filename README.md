@@ -14,10 +14,23 @@
 
 Нужен Mac с **macOS 14 Sonoma или новее**. Один ZIP для Apple Silicon и Intel. Интерфейс на русском. Для готовой сборки Xcode и аккаунт разработчика не нужны.
 
+### Через Homebrew
+
+```sh
+brew install --cask toxakrotoff-ship-it/tap/kromka
+```
+
+Команда подключит [tap проекта](https://github.com/toxakrotoff-ship-it/homebrew-tap) и установит проверенный по SHA-256 архив. Если Кромка уже стоит из ZIP, закрой её и перенеси старую копию из «Программ» в резервную папку. Для автообновлений переходить на Homebrew необязательно.
+
+### Из ZIP
+
 1. Скачай `Kromka-macOS-universal.zip` из [последнего релиза](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest). В разделе Assets также есть `SHA256SUMS` для проверки архива.
 2. Распакуй ZIP, перетащи **Кромка.app** в **Программы** и открой двойным щелчком.
-3. Если macOS не может проверить разработчика, закрой предупреждение. Если доверяешь источнику и проверил архив, открой **Системные настройки → Конфиденциальность и безопасность** и подтверди открытие именно Кромки кнопкой **«Всё равно открыть»** (Open Anyway). [Инструкция Apple](https://support.apple.com/ru-ru/102445).
-4. Ищи значок боковой панели в строке меню. Значка в Dock нет. Для автозапуска добавь Кромку в объекты входа macOS.
+
+### Первый запуск для обоих способов
+
+1. Если macOS не может проверить разработчика, закрой предупреждение. Если доверяешь источнику и проверил архив, открой **Системные настройки → Конфиденциальность и безопасность** и подтверди открытие именно Кромки кнопкой **«Всё равно открыть»** (Open Anyway). [Инструкция Apple](https://support.apple.com/ru-ru/102445).
+2. Ищи значок боковой панели в строке меню. Значка в Dock нет. Для автозапуска добавь Кромку в объекты входа macOS.
 
 <br clear="right">
 
@@ -30,7 +43,26 @@ cd ~/Downloads
 shasum -a 256 -c SHA256SUMS
 ```
 
-Чтобы обновиться, выйди из Кромки через строку меню и замени приложение в «Программах». После смены подписи macOS может снова запросить разрешения или доступ к связке ключей.
+## Обновления
+
+**С версии 2.1.0** готовые сборки из ZIP и Homebrew проверяют последний стабильный релиз GitHub раз в сутки, пока приложение запущено. При наличии обновления [Sparkle](https://sparkle-project.org/) скачает его в фоне и установит при обычном выходе из Кромки. Если понадобятся дополнительные права, появится запрос. Проверяются подписи ленты и архива. При ошибке проверки обновление не устанавливается.
+
+В меню Кромки рядом с номером версии есть три действия.
+
+- **Проверить обновления…** — найти и установить новую версию вручную.
+- **Проверять автоматически** — включить или отключить фоновые проверки.
+- **Устанавливать при выходе** — отключи, если хочешь подтверждать установку каждого обновления.
+
+Для перехода с 2.0.3 и более ранних версий один раз замени приложение вручную или обнови его через Homebrew. При смене подписи macOS может снова запросить разрешения или доступ к связке ключей.
+
+Чтобы управлять обновлениями только через Homebrew, отключи автоматические проверки в Кромке и закрой её перед обновлением. Cask помечен `auto_updates true`, поэтому для принудительного включения таких пакетов в обновление используй команду с явным именем.
+
+```sh
+brew update
+brew upgrade --cask --greedy toxakrotoff-ship-it/tap/kromka
+```
+
+Homebrew ведёт собственный учёт версий. После обновления через Sparkle сверяй версию в меню самой Кромки.
 
 ## Сборка из исходников
 
@@ -48,8 +80,11 @@ open -R "build/Кромка.app"
 | Команда | Результат |
 | --- | --- |
 | `./build.command --universal` | Один пакет с arm64 и x86_64 |
+| `./build.command --release` | Универсальная сборка с проверкой обновлений. Скачивает Sparkle 2.11.1 и проверяет SHA-256 |
 | `./build.command --qa` | Оконный тест в активной графической сессии, снимки в `build/qa/` |
 | `KROMKA_SIGN_IDENTITY="Apple Development" ./build.command` | Подпись своим сертификатом из связки ключей, если он есть |
+
+Обычная и универсальная сборки из исходников работают без Sparkle. Это сохраняет локальные изменения при выходе нового релиза. [Как подготовить подписанное обновление](docs/releases.md).
 
 Для оконной проверки оставь левый край экрана свободным. Тест работает с демонстрационными задачами и встречами. В снимки могут попасть локальные показатели, названия устройств и сведения о воспроизведении. Проверяй их перед публикацией.
 
@@ -64,10 +99,12 @@ open -R "build/Кромка.app"
 
 Kromka is a native **Russian-language** macOS sidebar. Hover at the middle of the left screen edge to open shortcuts, tasks, calendar, media controls and system stats. Developer widgets include Git, HTTPS and SSH checks.
 
+Install with `brew install --cask toxakrotoff-ship-it/tap/kromka` or use the ZIP below. Starting with 2.1.0, both builds check GitHub Releases daily and install verified updates on quit. Use the menu bar to check manually or turn off automatic checks. Older builds need one manual upgrade.
+
 [Download the universal ZIP](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) for macOS 14+ on Apple Silicon or Intel. Verify it against `SHA256SUMS` from the same release, unzip, move **Кромка.app** to Applications and open it. Look for the sidebar icon in the menu bar. The build is ad hoc signed and has no Apple notarization. If you trust the download and macOS cannot verify the developer, follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445). Keep Gatekeeper enabled.
 
 To build locally, install Xcode with the macOS 26 SDK or newer, clone this repository and run `./build.command`. Tests run before compilation. The app is in `build/Кромка.app`. No signing account is needed.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE) · [Sparkle license and third-party notices](https://github.com/sparkle-project/Sparkle/blob/2.11.1/LICENSE)

@@ -5,8 +5,8 @@ cd "${0:A:h}"
 native=$(uname -m)
 case "${1:-}" in
     ""|--qa) archs=("$native") ;;
-    --universal) archs=(arm64 x86_64) ;;
-    *) echo "Usage: ./build.command [--universal | --qa]" >&2; exit 2 ;;
+    --universal|--release) archs=(arm64 x86_64) ;;
+    *) echo "Usage: ./build.command [--universal | --release | --qa]" >&2; exit 2 ;;
 esac
 mkdir -p build
 # Synced folders can add FinderInfo to unsigned bundles and break codesign.
@@ -37,6 +37,15 @@ iconutil -c icns "$temp/Kromka.iconset" -o "$bundle/Contents/Resources/Kromka.ic
 cp -X Info.plist "$bundle/Contents/"
 cp -X LICENSE "$bundle/Contents/Resources/"
 
+if [[ "${1:-}" == --release ]]; then
+    ./scripts/sparkle.sh "$temp/deps"
+    mkdir -p "$bundle/Contents/Frameworks"
+    ditto --norsrc --noextattr "$temp/deps/Sparkle.framework" "$bundle/Contents/Frameworks/Sparkle.framework"
+    cp -X "$temp/deps/LICENSE" "$bundle/Contents/Resources/Sparkle-LICENSE"
+    flags+=(-D KROMKA_RELEASE -F "$temp/deps" -framework Sparkle -Xlinker -rpath -Xlinker "@executable_path/../Frameworks")
+    sources+=(Updates.swift)
+fi
+
 binaries=()
 for cpu in "${archs[@]}"; do
     echo "Building Kromka ($cpu)…"
@@ -52,7 +61,7 @@ done
 # Sign only after merging architectures. "-" selects ad hoc signing.
 identity="${KROMKA_SIGN_IDENTITY:--}"
 codesign --force --timestamp=none --sign "$identity" "$bundle"
-codesign --verify --strict --all-architectures --verbose=2 "$bundle"
+codesign --verify --deep --strict --all-architectures --verbose=2 "$bundle"
 
 output="$PWD/build/Кромка.app"
 if [[ -e "$output" || -L "$output" ]]; then

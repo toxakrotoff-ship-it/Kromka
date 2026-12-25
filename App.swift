@@ -47,6 +47,9 @@ final class ShelfView: NSHostingView<Dashboard> {
 }
 
 @MainActor final class App: NSObject, NSApplicationDelegate {
+    #if KROMKA_RELEASE
+    private let updates = UpdateMenu()
+    #endif
     private var item: NSStatusItem?
     private var trigger = EdgeTrigger()
     private let beacon = EdgeBeacon()
@@ -126,6 +129,9 @@ final class ShelfView: NSHostingView<Dashboard> {
         menu.addItem(withTitle: "Мини-режим", action: #selector(toggleMini), keyEquivalent: "m").target = self
         menu.addItem(withTitle: "Оформление…", action: #selector(customize), keyEquivalent: ",").target = self
         menu.addItem(withTitle: "Тестовое уведомление", action: #selector(TaskAlerts.preview), keyEquivalent: "").target = model.alerts
+        #if KROMKA_RELEASE
+        updates.install(in: menu, statusButton: item?.button)
+        #endif
         menu.addItem(.separator())
         menu.addItem(withTitle: "Выйти из Кромки", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         item?.menu = menu
