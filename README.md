@@ -1,8 +1,10 @@
 # Кромка · Kromka
 
-[**Скачать для Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Все релизы и SHA-256](https://github.com/toxakrotoff-ship-it/Kromka/releases) · [Руководство](docs/guide.ru.md) · [English](#english)
+**A native macOS sidebar that appears at the left edge of your screen.** Launch apps, plan tasks in Russian and check Git, HTTPS and SSH without switching windows. [English setup](#english)
 
-<img align="right" src="docs/tasks.png" width="269" alt="Кромка с демонстрационными задачами и встречами">
+[![Kromka for macOS · Главная и инструменты с демонстрационными данными](docs/preview.jpg)](https://toxakrotoff-ship-it.github.io/Kromka/)
+
+[**Скачать для Mac**](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) · [Смотреть экраны](https://toxakrotoff-ship-it.github.io/Kromka/?lang=ru) · [Первый запуск](#установка) · [Руководство](docs/guide.ru.md) · [Все релизы и SHA-256](https://github.com/toxakrotoff-ship-it/Kromka/releases)
 
 Подведи курсор к середине левого края экрана. Появится панель с ярлыками, встречами, задачами и показателями Mac. Уведи курсор — панель скроется. Её также можно открыть из строки меню.
 
@@ -31,8 +33,6 @@ brew install --cask toxakrotoff-ship-it/tap/kromka
 
 1. Если macOS не может проверить разработчика, закрой предупреждение. Если доверяешь источнику и проверил архив, открой **Системные настройки → Конфиденциальность и безопасность** и подтверди открытие именно Кромки кнопкой **«Всё равно открыть»** (Open Anyway). [Инструкция Apple](https://support.apple.com/ru-ru/102445).
 2. Ищи значок боковой панели в строке меню. Значка в Dock нет. Для автозапуска добавь Кромку в объекты входа macOS.
-
-<br clear="right">
 
 Релиз подписан локально (ad hoc). У него нет Developer ID и нотариального заверения Apple. Подпись не удостоверяет автора. На управляемом Mac запуск может быть запрещён. При сообщении о повреждении, вредоносном ПО или несовпадении контрольной суммы остановись. Отключать Gatekeeper не нужно.
 
@@ -104,6 +104,12 @@ Install with `brew install --cask toxakrotoff-ship-it/tap/kromka` or use the ZIP
 [Download the universal ZIP](https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip) for macOS 14+ on Apple Silicon or Intel. Verify it against `SHA256SUMS` from the same release, unzip, move **Кромка.app** to Applications and open it. Look for the sidebar icon in the menu bar. The build is ad hoc signed and has no Apple notarization. If you trust the download and macOS cannot verify the developer, follow [Apple’s Open Anyway instructions](https://support.apple.com/en-us/102445). Keep Gatekeeper enabled.
 
 To build locally, install Xcode with the macOS 26 SDK or newer, clone this repository and run `./build.command`. Tests run before compilation. The app is in `build/Кромка.app`. No signing account is needed.
+
+## Обратная связь · Feedback
+
+[Сообщи об ошибке или предложи виджет](https://github.com/toxakrotoff-ship-it/Kromka/issues). Для ошибки укажи версии macOS и Кромки и шаги для повторения. Перед публикацией скриншота скрой события, буфер обмена и имена серверов.
+
+[Report a bug or suggest a widget](https://github.com/toxakrotoff-ship-it/Kromka/issues) in English or Russian. Include the app and macOS versions. Please redact private data from screenshots.
 
 ## License
 

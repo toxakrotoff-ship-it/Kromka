@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kromka · A hidden sidebar for macOS | Кромка</title>
+  <meta name="description" content="Hover at the left edge of your Mac for shortcuts, reminders, Git status and server checks. Free, open source, Russian UI. Install via Homebrew or ZIP.">
+  <link rel="canonical" href="https://toxakrotoff-ship-it.github.io/Kromka/">
+  <link rel="icon" href="icon.png">
+  <meta property="og:title" content="Kromka · A hidden sidebar for macOS">
+  <meta property="og:description" content="Your next meeting, unfinished tasks and unpushed commits, one hover away. Open source with a Russian interface.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://toxakrotoff-ship-it.github.io/Kromka/">
+  <meta property="og:image" content="https://toxakrotoff-ship-it.github.io/Kromka/preview.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="Kromka showing a calendar, reminders, Git status and HTTPS checks on macOS">
+  <meta name="twitter:card" content="summary_large_image">
+  <script>
+    const lang = new URLSearchParams(location.search).get('lang') || navigator.language
+    if (lang.startsWith('ru')) {
+      document.documentElement.lang = 'ru'
+      document.title = 'Кромка · Скрытая боковая панель для macOS'
+    }
+  </script>
+  <link rel="stylesheet" href="site.css">
+  <script defer src="site.js"></script>
+</head>
+<body>
+  <header>
+    <div class="brand"><img src="icon.png" width="44" height="44" alt=""><span lang="en">Kromka</span><span lang="ru">Кромка</span></div>
+    <a lang="en" href="?lang=ru" hreflang="ru">Русский</a>
+    <a lang="ru" href="?lang=en" hreflang="en">English</a>
+    <a class="github" href="https://github.com/toxakrotoff-ship-it/Kromka">
+      <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 15 9 22 9.5 16.7 14.5 18.2 22 12 18 5.8 22 7.3 14.5 2 9.5 9 9Z"/></svg>GitHub
+    </a>
+  </header>
+  <main>
+    <section class="pitch">
+      <div class="label">macOS 14+ &nbsp; / &nbsp; Apple Silicon &amp; Intel</div>
+      <h1 lang="en">One hover.<br><em>One sidebar.</em></h1>
+      <h1 lang="ru">Всё под рукой<br><em>у края экрана.</em></h1>
+      <p lang="en">Move your pointer to the middle of the left edge to see your next meeting, launch an app or check unpushed Git commits. Move away and Kromka hides.</p>
+      <p lang="ru">Подведи курсор к середине левого края экрана. Открой приложение, взгляни на ближайшую встречу или проверь, все ли коммиты ушли в Git. Уведёшь курсор — Кромка скроется.</p>
+      <div class="actions">
+        <a class="download" href="https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/Kromka-macOS-universal.zip">
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>
+          <span lang="en">Download for Mac</span><span lang="ru">Скачать для Mac</span>
+        </a>
+        <span lang="en">Free · Russian UI</span><span lang="ru">Бесплатно · На русском</span>
+      </div>
+      <div class="terminal">
+        <code>brew install --cask toxakrotoff-ship-it/tap/kromka</code>
+        <button id="copy" hidden>
+          <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M15 5q0-2-2-2H5Q3 3 3 5v8q0 2 2 2"/></svg>
+        </button>
+        <span role="status"></span>
+      </div>
+      <div class="note" lang="en">The app is ad hoc signed and has no Apple notarization. <a href="https://github.com/toxakrotoff-ship-it/Kromka#english">First launch &amp; verification ↗</a></div>
+      <div class="note" lang="ru">У сборки локальная подпись без нотариального заверения Apple. <a href="https://github.com/toxakrotoff-ship-it/Kromka#установка">Проверка и первый запуск ↗</a></div>
+    </section>
+    <section class="demo">
+      <svg class="waves" viewBox="0 0 700 750" preserveAspectRatio="none" aria-hidden="true">
+        <defs><linearGradient id="glow" x1="0" y1="0" x2="0.65" y2="1">
+          <stop stop-color="#58ffd7"/><stop offset=".5" stop-color="#7acbff"/><stop offset="1" stop-color="#a481ff"/>
+        </linearGradient></defs>
+        <g stroke="url(#glow)" fill="none"></g>
+      </svg>
+      <div class="screens">
+        <a href="tasks.png"><img src="tasks.png" alt="Кромка · Приложения, календарь и задачи / Shortcuts, calendar and tasks"></a>
+        <a href="tools.png" hidden><img loading="lazy" src="tools.png" alt="Кромка · Буфер обмена, Git, HTTPS, SSH / Clipboard and developer tools"></a>
+        <a href="clock.png" hidden><img loading="lazy" src="clock.png" alt="Кромка · Настройка часов / Clock settings"></a>
+      </div>
+      <div class="switch" hidden>
+        <button aria-pressed="true"><span lang="en">Today</span><span lang="ru">Сегодня</span></button>
+        <button aria-pressed="false"><span lang="en">Tools</span><span lang="ru">Инструменты</span></button>
+        <button aria-pressed="false"><span lang="en">Clock</span><span lang="ru">Часы</span></button>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <a href="https://github.com/toxakrotoff-ship-it/Kromka/blob/main/LICENSE">MIT</a>
+    <a href="https://github.com/toxakrotoff-ship-it/Kromka/releases/latest"><span lang="en">Release &amp; SHA-256</span><span lang="ru">Релиз и SHA-256</span></a>
+    <a href="https://github.com/toxakrotoff-ship-it/Kromka/blob/main/docs/guide.ru.md"><span lang="en">Guide (RU)</span><span lang="ru">Руководство</span></a>
+    <a href="https://github.com/toxakrotoff-ship-it/Kromka/issues"><span lang="en">Feedback ↗</span><span lang="ru">Обратная связь ↗</span></a>
+  </footer>
+</body>
+</html>

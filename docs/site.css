@@ -1,0 +1,75 @@
+:root {
+  color-scheme: dark;
+  --mint: #74efd4;
+  --muted: #b4bfd3;
+  --border: #ffffff26;
+  font: 16px/1.5 system-ui, sans-serif;
+  background: #0b0f1d;
+  color: #f8faff;
+}
+[hidden], html[lang=en] [lang=ru], html[lang=ru] [lang=en] { display: none !important }
+* { box-sizing: border-box }
+body {
+  margin: 0;
+  background: radial-gradient(ellipse 45% 65% at 23% 27%, #16434d, transparent),
+              radial-gradient(ellipse 53% 55% at 15% 75%, #2e225a, transparent);
+}
+header, main, footer { width: min(1120px, 90%); margin: auto; display: flex; align-items: center }
+header, footer { gap: 1.5rem; font-size: .92rem; font-weight: 550; color: var(--muted) }
+header { height: 86px }
+.brand { margin-right: auto; display: flex; gap: 8px; align-items: center; font-size: 1.38rem; letter-spacing: -.04em; color: white }
+a { color: inherit; text-decoration: none }
+a:hover { color: var(--mint) }
+svg:not(.waves) { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.8 }
+.github, .download { display: inline-flex; align-items: center; gap: 9px; border-radius: 12px; font-weight: 650 }
+.github { border: 1px solid var(--border); padding: .55rem .95rem; color: white }
+.github svg { color: var(--mint) }
+main { min-height: calc(100svh - 166px); padding: 24px 0 42px; gap: 7%; justify-content: center }
+.pitch { width: 51%; max-width: 550px; position: relative; z-index: 1 }
+.label { font-size: .83rem; font-weight: 600; color: var(--mint); letter-spacing: .055em }
+h1 { margin: 22px 0; font-size: clamp(46px, 6.7vw, 84px); line-height: 1.04; letter-spacing: -.06em }
+h1[lang=ru] { font-size: clamp(44px, 6.15vw, 77px) }
+em { font-style: normal; color: var(--mint); background: linear-gradient(110deg, var(--mint), #92d5ff, #c2adff); background-clip: text; -webkit-text-fill-color: transparent }
+p { font-size: clamp(17px, 1.55vw, 20px); line-height: 1.55; color: #c4cee0; max-width: 49ch }
+.actions { margin: 2rem 0 1rem; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; color: var(--muted); font-size: .9rem }
+.download { padding: 15px 21px; background: var(--mint); color: #032524; font-size: 1.05rem }
+.download:hover { background: #abffed; color: #041417 }
+.terminal { display: flex; align-items: center; background: #06091399; border: 1px solid var(--border); border-radius: 12px; width: fit-content; max-width: 100%; padding-left: 16px; position: relative }
+code { font: 14px/1.5 ui-monospace, monospace; overflow-wrap: anywhere; padding-block: 12px; user-select: all }
+button { color: var(--muted); cursor: pointer; border: 0; background: transparent; font: inherit }
+button:hover { color: white }
+#copy { padding: 14px; display: flex }
+[role=status]:not(:empty) { position: absolute; right: 0; bottom: 96%; background: var(--mint); color: #052320; padding: .4rem .75rem; border-radius: 8px; font-size: .85rem }
+.note { color: var(--muted); font-size: .86rem; margin-top: 14px; max-width: 55ch }
+.note a { text-decoration: underline; text-underline-offset: 3px }
+.demo { order: -1; position: relative; width: 41%; display: grid; justify-items: center; gap: 20px }
+.waves { position: absolute; height: 100%; width: 160%; left: -36%; mask-image: linear-gradient(90deg, transparent, black 32%, black 64%, transparent); opacity: .37; pointer-events: none }
+.screens { height: clamp(510px, 67svh, 704px); display: grid; align-items: center; position: relative }
+.screens img { display: block; width: min(clamp(256px, 33.68svh, 354px), 81vw); filter: drop-shadow(0 16px 32px #0005) }
+.switch { position: relative; background: #0d1024bb; padding: 4px; border-radius: 30px; border: 1px solid var(--border); display: flex; font-weight: 550; font-size: .89rem }
+.switch button { border-radius: 24px; padding: 9px 15px }
+[aria-pressed=true] { color: var(--mint); background: #74efd41c }
+footer { min-height: 80px; border-top: 1px solid var(--border); flex-wrap: wrap; padding-block: 18px }
+footer a:last-child { margin-left: auto }
+@media (max-width: 820px) {
+  body { background: radial-gradient(ellipse 100% 40% at 20% 67%, #18414b, transparent), radial-gradient(ellipse 100% 30% at 64% 75%, #302157, transparent) }
+  header, main, footer { max-width: 540px }
+  header, footer { gap: 14px; font-size: .84rem }
+  header { height: 72px }
+  .brand { font-size: 1.13rem; gap: 4px }
+  .brand img { width: 34px; height: 34px }
+  .github { padding: 7px 9px; gap: 5px }
+  main { flex-direction: column; gap: 36px; padding-top: 30px; overflow: clip }
+  .pitch, .demo { width: 100% }
+  .demo { order: 1 }
+  .switch { order: -1 }
+  .switch button { padding: 9px 11px }
+  .screens { height: min(161.1vw, 660px) }
+  .screens img { width: min(81vw, 332px) }
+  h1, h1[lang=ru] { font-size: clamp(36px, 10vw, 60px); margin: 16px 0 }
+  p { margin-top: 0 }
+  .label { font-size: .75rem }
+  .actions { gap: 10px; margin-top: 22px; font-size: .8rem }
+  .download { padding: 12px 14px; font-size: .96rem }
+  footer a:last-child { margin-left: 0 }
+}
