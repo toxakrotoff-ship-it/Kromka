@@ -8,10 +8,10 @@ struct ResourceCheck {
 
     static func web(_ host: String, _ result: SiteStatus) -> Self {
         let reason = result.issue ?? (result.status == 0 ? "нет ответа" : "HTTP \(result.status)")
-        return Self(id:"web:" + host, checked:result.checked, problem:result.up ? nil : reason)
+        return Self(id: "web:" + host, checked: result.checked, problem: result.up ? nil : reason)
     }
     static func ssh(_ alias: String, _ result: SSHHealth) -> Self {
-        Self(id:"ssh:" + alias, checked:result.checked, problem:result.reachable ? nil : "порт недоступен")
+        Self(id: "ssh:" + alias, checked: result.checked, problem: result.reachable ? nil : "порт недоступен")
     }
     static func name(_ id: String) -> String {
         if id.hasPrefix("web:") { return SiteProbe.label(String(id.dropFirst(4))) }
@@ -22,7 +22,7 @@ struct ResourceCheck {
 struct ResourceNotice {
     static let prefix = "kromka.resource."
     let ids: [String]
-    let reasons: [String:String]
+    let reasons: [String: String]
     var down: Bool { !reasons.isEmpty }
     var section: SectionID { ids.contains(where: { $0.hasPrefix("web:") }) ? .web : .ssh }
 
@@ -34,12 +34,12 @@ struct ResourceNotice {
             content.body = reasons[ids[0]].map { "Две проверки подряд · " + $0 } ?? "Проверка прошла успешно"
         } else {
             content.title = (down ? "Недоступны ресурсы · " : "Доступ восстановлен · ") + String(ids.count)
-            content.body = names.joined(separator:", ")
+            content.body = names.joined(separator: ", ")
         }
         if down { content.sound = .default }
         content.threadIdentifier = "kromka.availability"
-        content.userInfo = ["section":section.rawValue]
-        return UNNotificationRequest(identifier: Self.prefix + UUID().uuidString, content:content, trigger:nil)
+        content.userInfo = ["section": section.rawValue]
+        return UNNotificationRequest(identifier: Self.prefix + UUID().uuidString, content: content, trigger: nil)
     }
 }
 
@@ -47,9 +47,9 @@ struct ResourceNotice {
 struct OutageTracker {
     static let delay: TimeInterval = 20
     var announced = Set<String>()
-    private(set) var pending = [String:Date]()
-    private var seen = [String:Date]()
-    private var confirmed = [String:String]()
+    private(set) var pending = [String: Date]()
+    private var seen = [String: Date]()
+    private var confirmed = [String: String]()
     private var recovered = Set<String>()
 
     mutating func discardSamples() {
@@ -88,14 +88,19 @@ struct OutageTracker {
     }
     var notices: [ResourceNotice] {
         var result = [ResourceNotice]()
-        if !confirmed.isEmpty { result.append(ResourceNotice(ids:confirmed.keys.sorted(),reasons:confirmed)) }
-        if !recovered.isEmpty { result.append(ResourceNotice(ids:recovered.sorted(),reasons:[:])) }
+        if !confirmed.isEmpty { result.append(ResourceNotice(ids: confirmed.keys.sorted(), reasons: confirmed)) }
+        if !recovered.isEmpty { result.append(ResourceNotice(ids: recovered.sorted(), reasons: [:])) }
         return result
     }
     mutating func accepted(_ notice: ResourceNotice) {
         for id in notice.ids {
-            if notice.down { announced.insert(id); confirmed[id] = nil }
-            else { announced.remove(id); recovered.remove(id) }
+            if notice.down {
+                announced.insert(id)
+                confirmed[id] = nil
+            } else {
+                announced.remove(id)
+                recovered.remove(id)
+            }
         }
     }
 }

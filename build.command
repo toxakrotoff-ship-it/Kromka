@@ -4,9 +4,9 @@ cd "${0:A:h}"
 
 native=$(uname -m)
 case "${1:-}" in
-    ""|--qa) archs=("$native") ;;
+    ""|--qa|--test) archs=("$native") ;;
     --universal|--release) archs=(arm64 x86_64) ;;
-    *) echo "Usage: ./build.command [--universal | --release | --qa]" >&2; exit 2 ;;
+    *) echo "Usage: ./build.command [--universal | --release | --test | --qa]" >&2; exit 2 ;;
 esac
 mkdir -p build
 # Synced folders can add FinderInfo to unsigned bundles and break codesign.
@@ -21,6 +21,7 @@ sources=("${core[@]}" Sources/App/**/*.swift)
 plutil -lint Resources/Info.plist
 swiftc "${flags[@]}" -target "$native-apple-macos$minimum" "${core[@]}" Tests/Unit/**/*.swift -o "$temp/tests"
 "$temp/tests"
+if [[ "${1:-}" == --test ]]; then exit 0; fi
 
 if [[ "${1:-}" == --qa ]]; then
     swiftc "${flags[@]}" -target "$native-apple-macos$minimum" -D QA "${sources[@]}" Tests/UI/**/*.swift -o "$temp/check"

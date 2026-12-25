@@ -11,10 +11,10 @@ extension App {
         for count in 0...24 {
             let keys = (0..<count).map { "profile-\($0)" }
             for size in WidgetSize.allCases {
-                let rows = ToolWidget.sshRows(keys,size:size)
+                let rows = ToolWidget.sshRows(keys, size: size)
                 precondition(rows.flatMap { $0 } == keys)
-                precondition(rows.allSatisfy { (1...size.pick(3,2,1)).contains($0.count) })
-                if count == 8 && size == .medium { precondition(rows.map(\.count) == [2,2,2,2]) }
+                precondition(rows.allSatisfy { (1...size.pick(3, 2, 1)).contains($0.count) })
+                if count == 8 && size == .medium { precondition(rows.map(\.count) == [2, 2, 2, 2]) }
                 if size == .small && count > 1 { precondition(rows.last!.count >= 2) }
             }
         }
@@ -31,28 +31,29 @@ extension App {
     }
 
     private func verifyResourceBanners() {
-        let data = TestDefaults(suiteName:"Kromka.QA.alerts." + UUID().uuidString)!
-        let store = ToolStore(defaults:data)
-        precondition(store.endpoints.hosts.isEmpty && store.endpoints.favorites.isEmpty && store.endpoints.links.isEmpty)
+        let data = TestDefaults(suiteName: "Kromka.QA.alerts." + UUID().uuidString)!
+        let store = ToolStore(defaults: data)
+        precondition(
+            store.endpoints.hosts.isEmpty && store.endpoints.favorites.isEmpty && store.endpoints.links.isEmpty)
         store.aliases = ["test"]
         store.endpoints.favorites = ["test"]
         store.endpoints.hosts = []
         let start = Date()
         func simulate(_ seconds: Double, up: Bool) {
             let now = start.addingTimeInterval(seconds)
-            store.servers["test"] = SSHHealth(reachable:up,ms:12,checked:now)
-            store.monitor.tick(store,web:true,ssh:true,now:now)
+            store.servers["test"] = SSHHealth(reachable: up, ms: 12, checked: now)
+            store.monitor.tick(store, web: true, ssh: true, now: now)
         }
-        simulate(0,up:false)
+        simulate(0, up: false)
         precondition(store.monitor.captured.isEmpty)
-        simulate(21,up:false)
-        simulate(300,up:false)
+        simulate(21, up: false)
+        simulate(300, up: false)
         precondition(store.monitor.captured.count == 1 && store.monitor.captured[0].content.sound != nil)
-        simulate(600,up:true)
+        simulate(600, up: true)
         precondition(store.monitor.captured.count == 2 && store.monitor.captured[1].content.sound == nil)
         store.notifySSH = false
-        simulate(650,up:false)
-        simulate(675,up:false)
+        simulate(650, up: false)
+        simulate(675, up: false)
         precondition(store.monitor.captured.count == 2)
         print("PASS resource monitoring through ToolStore, notification payloads and mute")
     }
@@ -69,10 +70,15 @@ extension App {
         let screen = NSScreen.main!
         model.connected = true
         model.calendarLabel = "Сегодня"
-        model.agenda = [AgendaRow(time: "14:00", title: "Обсуждение инфраструктуры проекта"),
-                        AgendaRow(time: "16:30", title: "Планирование следующей недели")]
-        let backdrop = NSPanel(contentRect: NSRect(x: screen.frame.minX, y: screen.visibleFrame.midY - 370,
-            width: 390, height: 740), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        model.agenda = [
+            AgendaRow(time: "14:00", title: "Обсуждение инфраструктуры проекта"),
+            AgendaRow(time: "16:30", title: "Планирование следующей недели"),
+        ]
+        let backdrop = NSPanel(
+            contentRect: NSRect(
+                x: screen.frame.minX, y: screen.visibleFrame.midY - 370,
+                width: 390, height: 740), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered,
+            defer: false)
         backdrop.backgroundColor = .white
         backdrop.hasShadow = false
         backdrop.level = .floating
@@ -88,8 +94,9 @@ extension App {
             precondition(panel.frame.minX == screen.frame.minX + 10)
             precondition(!model.typing)
             model.refresh()
-            precondition(model.stats.history.readings.count >= 2 && model.stats.availableRatio != nil)
-            precondition(model.stats.cpu != nil && model.stats.ram != nil && model.stats.free != nil)
+            let stats = model.metrics.value
+            precondition(stats.history.readings.count >= 2 && stats.availableRatio != nil)
+            precondition(stats.cpu != nil && stats.ram != nil && stats.free != nil)
             for key in MediaKey.allCases {
                 precondition(key.event(down: true) != nil && key.event(down: false) != nil)
             }
@@ -100,7 +107,10 @@ extension App {
             let url = URL(fileURLWithPath: CommandLine.arguments[1])
             try! rep.representation(using: .png, properties: [:])!.write(to: url)
             backdrop.orderOut(nil)
-            guard let scroll = findScroll(view) else { print("FAIL no scroll view"); exit(1) }
+            guard let scroll = findScroll(view) else {
+                print("FAIL no scroll view")
+                exit(1)
+            }
             print("Viewport", scroll.contentView.bounds.height, "document", scroll.documentView?.frame.height ?? -1)
             precondition(!scroll.hasVerticalScroller || scroll.verticalScroller?.isHidden == true)
             let overflow = (scroll.documentView?.bounds.height ?? 0) - scroll.contentView.bounds.height
@@ -108,7 +118,8 @@ extension App {
             if overflow > 1 { scroll.documentView?.scroll(.init(x: 0, y: overflow)) }
             let inputY = scroll.convert(scroll.bounds, to: nil).minY + max(0, -overflow) + 21
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let click = NSEvent.mouseEvent(with: type, location: .init(x: 85, y: inputY),
+                let click = NSEvent.mouseEvent(
+                    with: type, location: .init(x: 85, y: inputY),
                     modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
                 NSApp.postEvent(click, atStart: false)
@@ -138,7 +149,9 @@ extension App {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                 capture("tasks")
                 let scroll = findScroll(panel.contentView!)!
-                let y = scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height - scroll.documentView!.frame.height + 18
+                let y =
+                    scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height
+                    - scroll.documentView!.frame.height + 18
                 clickHeader(x: 330, fromTop: panel.frame.height - y)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [self] in
                     verifyDeadline()
@@ -149,12 +162,18 @@ extension App {
 
     private func verifyDeadline(remove: Bool = false) {
         guard model.scheduling == model.shelf.tasks.last?.id && model.busy,
-              let window = NSApp.windows.first(where: { $0.isVisible && $0 != panel && $0.frame.height > 250 }),
-              let view = window.contentView else { print("FAIL opening deadline"); exit(1) }
-        let w = view.bounds.width, h = view.bounds.height
+            let window = NSApp.windows.first(where: { $0.isVisible && $0 != panel && $0.frame.height > 250 }),
+            let view = window.contentView
+        else {
+            print("FAIL opening deadline")
+            exit(1)
+        }
+        let w = view.bounds.width
+        let h = view.bounds.height
         func click(x: CGFloat, y: CGFloat) {
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-                let click = NSEvent.mouseEvent(with: type, location: NSPoint(x: x, y: y),
+                let click = NSEvent.mouseEvent(
+                    with: type, location: NSPoint(x: x, y: y),
                     modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                     windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
                 NSApp.postEvent(click, atStart: false)
@@ -167,7 +186,9 @@ extension App {
             try! rep.representation(using: .png, properties: [:])!.write(to: url)
             click(x: 65, y: 43)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.48) { [self] in
-                precondition(model.scheduling == nil && model.shelf.tasks.last?.due == nil && model.shelf.tasks.last?.reminder == nil)
+                precondition(
+                    model.scheduling == nil && model.shelf.tasks.last?.due == nil
+                        && model.shelf.tasks.last?.reminder == nil)
                 precondition(model.shelf.tasks.last?.title == "Проверить макет")
                 print("PASS cleared deadline and preserved task")
                 verifyBoard()
@@ -190,9 +211,14 @@ extension App {
             click(x: w - 64, y: 43)
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [self] in
                 let due = model.shelf.tasks.last?.due
-                print("Deadline saved", due?.label(at: Date()) ?? "none", "time", due?.hasTime == true, "closed", model.scheduling == nil)
-                guard let due, model.shelf.tasks.last?.reminder == .before(0), due.hasTime, Calendar.current.isDateInTomorrow(due.date()), model.scheduling == nil else {
-                    print("FAIL deadline save"); exit(1)
+                print(
+                    "Deadline saved", due?.label(at: Date()) ?? "none", "time", due?.hasTime == true, "closed",
+                    model.scheduling == nil)
+                guard let due, model.shelf.tasks.last?.reminder == .before(0), due.hasTime,
+                    Calendar.current.isDateInTomorrow(due.date()), model.scheduling == nil
+                else {
+                    print("FAIL deadline save")
+                    exit(1)
                 }
                 let id = model.shelf.tasks.last!.id
                 model.setDeadline(id: id, due: due, reminder: .before(25))
@@ -200,7 +226,9 @@ extension App {
                 precondition(TaskAlert(model.shelf.tasks.last!)?.fire == due.date().addingTimeInterval(-1500))
                 print("PASS per-task reminder, custom lead and saved reminder")
                 let scroll = findScroll(panel.contentView!)!
-                let y = scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height - scroll.documentView!.frame.height + 18
+                let y =
+                    scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height
+                    - scroll.documentView!.frame.height + 18
                 clickHeader(x: 312, fromTop: panel.frame.height - y)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in verifyDeadline(remove: true) }
             }
@@ -209,16 +237,19 @@ extension App {
 
     private func verifyBoard() {
         precondition(Clip.safe("Привет, мир") && Clip.safe("https://example.com"))
-        for value in ["123456", "Bearer demo", "https://example.com/?token=dummy", "пароль: тест", #"{"password":"demo"}"#] {
+        for value in [
+            "123456", "Bearer demo", "https://example.com/?token=dummy", "пароль: тест", #"{"password":"demo"}"#,
+        ] {
             precondition(!Clip.safe(value))
         }
-        precondition(Clip(text:"let progress = current / total").symbol.hasPrefix("chevron"))
-        if let image = NSImage(systemSymbolName:"photo",accessibilityDescription:nil)?.tiffRepresentation,
-           let png = NSBitmapImageRep(data:image)?.representation(using:.png,properties:[:]) {
-            let sample = Clip(png:png)
+        precondition(Clip(text: "let progress = current / total").symbol.hasPrefix("chevron"))
+        if let image = NSImage(systemSymbolName: "photo", accessibilityDescription: nil)?.tiffRepresentation,
+            let png = NSBitmapImageRep(data: image)?.representation(using: .png, properties: [:])
+        {
+            let sample = Clip(png: png)
             model.clips.ingest(sample)
-            precondition(model.clips.thumbnail(sample.id,png) != nil)
-            model.clips.change(sample,delete:true)
+            precondition(model.clips.thumbnail(sample.id, png) != nil)
+            model.clips.change(sample, delete: true)
             precondition(model.clips.history.isEmpty)
             print("PASS thumbnail, deletion and sensitive sample rejection")
         }
@@ -226,30 +257,31 @@ extension App {
         model.tools.reload(.web)
         precondition(!model.tools.fetching.contains(.web))
         model.tools.endpoints.monitor = true
-        for index in 0..<34 { model.clips.ingest(Clip(text:"Тест \(index)")) }
+        for index in 0..<34 { model.clips.ingest(Clip(text: "Тест \(index)")) }
         precondition(model.clips.history.count == 30)
         model.clips.history = []
-        model.clips.ingest(Clip(text:"https://example.com"))
-        model.clips.ingest(Clip(text:"Проверить макеты мобильного экрана"))
-        model.clips.ingest(Clip(text:"let progress = current / total"))
-        model.clips.change(model.clips.history[0],delete:false)
-        model.clips.ingest(Clip(text:"let progress = current / total"))
+        model.clips.ingest(Clip(text: "https://example.com"))
+        model.clips.ingest(Clip(text: "Проверить макеты мобильного экрана"))
+        model.clips.ingest(Clip(text: "let progress = current / total"))
+        model.clips.change(model.clips.history[0], delete: false)
+        model.clips.ingest(Clip(text: "let progress = current / total"))
         precondition(model.clips.history.count == 3 && model.clips.history.first?.pinned == true)
         panel.navigate(1)
         precondition(model.page == 1 && model.active(.clipboard) && !model.stream.running)
-        DispatchQueue.main.asyncAfter(deadline:.now()+3.5) { [self] in
+        DispatchQueue.main.asyncAfter(deadline: .now() + 3.5) { [self] in
             capture("tools")
             model.board.fold(.git)
             model.board.swapPage(.ssh)
             model.board.sizes[.devices] = .large
-            model.board.move(.devices,to:.clipboard)
+            model.board.move(.devices, to: .clipboard)
             precondition(Board.load(model.defaults) == model.board)
             model.board = Board()
             model.board.mini = true
-            model.shelf.tasks[1].details = TaskDetails(tag:"Demo",importance:.high,cycle:.daily,steps:[Subtask(title:"Проверить повестку")])
+            model.shelf.tasks[1].details = TaskDetails(
+                tag: "Demo", importance: .high, cycle: .daily, steps: [Subtask(title: "Проверить повестку")])
             model.board.sizes[.tasks] = .large
-            DispatchQueue.main.asyncAfter(deadline:.now()+0.6) { [self] in
-                precondition(model.blocks == [.player,.tasks])
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
+                precondition(model.blocks == [.player, .tasks])
                 capture("mini")
                 model.board = Board()
                 panel.navigate(0)
@@ -303,7 +335,8 @@ extension App {
 
     private func clickHeader(x: CGFloat = 55, fromTop: CGFloat = 34) {
         for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
-            let click = NSEvent.mouseEvent(with: type, location: .init(x: x, y: panel.frame.height - fromTop),
+            let click = NSEvent.mouseEvent(
+                with: type, location: .init(x: x, y: panel.frame.height - fromTop),
                 modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                 windowNumber: panel.windowNumber, context: nil, eventNumber: 2, clickCount: 1, pressure: 1)!
             NSApp.postEvent(click, atStart: false)
@@ -320,8 +353,9 @@ extension App {
 
     private func verifyClock() {
         precondition(model.settings == .clock && model.busy && !model.stream.running)
-        model.appearance.clock = ClockStyle(twelve: true, seconds: true, size: .large, face: .mono,
-                                             ink: .sky, dateLook: .full, side: .right)
+        model.appearance.clock = ClockStyle(
+            twelve: true, seconds: true, size: .large, face: .mono,
+            ink: .sky, dateLook: .full, side: .right)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.48) { [self] in
             capture("clock")
             model.fx.digits = false
@@ -366,9 +400,11 @@ extension App {
             return
         }
         let face = faces[i]
-        model.appearance.clock = ClockStyle(twelve: true, seconds: true, size: .large, face: face,
-                                             ink: [.gold, .mint, .peach, .sky][i], dateLook: .full, side: .right)
-        model.appearance.clock.dateStyle = DateOptions(face: DateFace.allCases[i], size: .large, ink: .white, match: true)
+        model.appearance.clock = ClockStyle(
+            twelve: true, seconds: true, size: .large, face: face,
+            ink: [.gold, .mint, .peach, .sky][i], dateLook: .full, side: .right)
+        model.appearance.clock.dateStyle = DateOptions(
+            face: DateFace.allCases[i], size: .large, ink: .white, match: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [self] in
             capture("face" + String(i))
             verifyFaces(i + 1)

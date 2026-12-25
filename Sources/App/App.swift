@@ -12,14 +12,19 @@ final class EdgePanel: NSPanel {
     private var lastScroll: TimeInterval = 0
     override func cancelOperation(_ sender: Any?) { escape() }
     override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown && event.keyCode == 53 { escape(); return }
+        if event.type == .keyDown && event.keyCode == 53 {
+            escape()
+            return
+        }
         if event.type == .swipe && abs(event.deltaX) > abs(event.deltaY) {
             navigate(event.deltaX < 0 ? 1 : 0)
             return
         }
         if event.type == .scrollWheel && event.hasPreciseScrollingDeltas && event.momentumPhase.isEmpty {
             if event.phase.contains(.began) || event.timestamp - lastScroll > 0.4 {
-                horizontal = 0; vertical = 0; switched = false
+                horizontal = 0
+                vertical = 0
+                switched = false
             }
             lastScroll = event.timestamp
             horizontal += event.scrollingDeltaX
@@ -36,9 +41,12 @@ final class EdgePanel: NSPanel {
     }
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-           let key = event.charactersIgnoringModifiers,
-           let action = ["c": "copy:", "v": "paste:", "x": "cut:", "a": "selectAll:", "z": "undo:"][key],
-           NSApp.sendAction(NSSelectorFromString(action), to: nil, from: self) { return true }
+            let key = event.charactersIgnoringModifiers,
+            let action = ["c": "copy:", "v": "paste:", "x": "cut:", "a": "selectAll:", "z": "undo:"][key],
+            NSApp.sendAction(NSSelectorFromString(action), to: nil, from: self)
+        {
+            return true
+        }
         return super.performKeyEquivalent(with: event)
     }
 }
@@ -48,7 +56,7 @@ final class ShelfView: NSHostingView<Dashboard> {
 
 @MainActor final class App: NSObject, NSApplicationDelegate {
     #if KROMKA_RELEASE
-    private let updates = UpdateMenu()
+        private let updates = UpdateMenu()
     #endif
     private var item: NSStatusItem?
     private var trigger = EdgeTrigger()
@@ -60,12 +68,13 @@ final class ShelfView: NSHostingView<Dashboard> {
     private var lastPlayback: TimeInterval = 0
     private var grace: TimeInterval = 0
     #if QA
-    let model = Model(defaults: TestDefaults(suiteName: "Kromka.QA." + UUID().uuidString)!)
+        let model = Model(defaults: TestDefaults(suiteName: "Kromka.QA." + UUID().uuidString)!)
     #else
-    let model = Model()
+        let model = Model()
     #endif
-    let panel = EdgePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
-                          backing: .buffered, defer: false)
+    let panel = EdgePanel(
+        contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
+        backing: .buffered, defer: false)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         panel.isOpaque = false
@@ -84,9 +93,13 @@ final class ShelfView: NSHostingView<Dashboard> {
         }
         panel.escape = { [weak self] in
             guard let self else { return }
-            if self.model.scheduling != nil { self.model.scheduling = nil }
-            else if self.model.settings != nil { self.model.settings = nil }
-            else { self.dismiss() }
+            if self.model.scheduling != nil {
+                self.model.scheduling = nil
+            } else if self.model.settings != nil {
+                self.model.settings = nil
+            } else {
+                self.dismiss()
+            }
         }
         model.fit = { [weak self] content, viewport in
             self?.fit(content: content, viewport: viewport)
@@ -94,53 +107,66 @@ final class ShelfView: NSHostingView<Dashboard> {
         model.sample()
 
         #if QA
-        runChecks()
+            runChecks()
         #else
-        model.tools.monitor.start(model.tools)
-        model.alerts.revealResource = { [weak self] section in
-            guard let self else { return }
-            self.model.settings = nil
-            self.model.editing = false
-            self.model.highlightedTask = nil
-            self.model.highlightedResource = section
-            self.model.page = self.model.board.second.contains(section) ? 1 : 0
-            self.reveal()
-            self.grace = ProcessInfo.processInfo.systemUptime + 5
-        }
-        model.clips.start(model.shows(.clipboard))
-        model.backgroundRefresh()
-        model.alerts.revealTask = { [weak self] id in self?.openReminder(id) }
-        model.alerts.applyAction = { [weak self] action, request in
-            self?.model.shelf.apply(action, to: request) ?? false
-        }
-        model.alerts.start(model.shelf.tasks, prompt: CommandLine.arguments.contains("--enable-reminders")
-            || (model.shows(.web) && model.tools.endpoints.monitor && model.tools.notifyWeb && !model.tools.endpoints.hosts.isEmpty)
-            || (model.shows(.ssh) && model.tools.endpoints.sshMonitor && model.tools.notifySSH && !model.tools.endpoints.favorites.isEmpty))
-        if CommandLine.arguments.contains("--test-reminder") { model.alerts.preview() }
-        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(refreshReminders),
-            name: NSWorkspace.didWakeNotification, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(refreshReminders),
-            name: .NSSystemTimeZoneDidChange, object: nil)
-        item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item?.button?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Кромка")
-        item?.button?.toolTip = "Кромка • середина левого края"
-        let menu = NSMenu()
-        menu.addItem(withTitle: "Показать у левого края", action: #selector(reveal), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Мини-режим", action: #selector(toggleMini), keyEquivalent: "m").target = self
-        menu.addItem(withTitle: "Оформление…", action: #selector(customize), keyEquivalent: ",").target = self
-        menu.addItem(withTitle: "Тестовое уведомление", action: #selector(TaskAlerts.preview), keyEquivalent: "").target = model.alerts
-        #if KROMKA_RELEASE
-        updates.install(in: menu, statusButton: item?.button)
-        #endif
-        menu.addItem(.separator())
-        menu.addItem(withTitle: "Выйти из Кромки", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        item?.menu = menu
-        let samples = Timer(timeInterval: UsageHistory.interval, target: self, selector: #selector(sampleUsage), userInfo: nil, repeats: true)
-        samples.tolerance = 0.15
-        RunLoop.main.add(samples, forMode: .common)
-        watchMovement()
-        NotificationCenter.default.addObserver(self, selector: #selector(dismiss),
-            name: NSApplication.didChangeScreenParametersNotification, object: nil)
+            model.tools.monitor.start(model.tools)
+            model.alerts.revealResource = { [weak self] section in
+                guard let self else { return }
+                self.model.settings = nil
+                self.model.editing = false
+                self.model.highlightedTask = nil
+                self.model.highlightedResource = section
+                self.model.page = self.model.board.second.contains(section) ? 1 : 0
+                self.reveal()
+                self.grace = ProcessInfo.processInfo.systemUptime + 5
+            }
+            model.clips.start(model.shows(.clipboard))
+            model.backgroundRefresh()
+            model.alerts.revealTask = { [weak self] id in self?.openReminder(id) }
+            model.alerts.applyAction = { [weak self] action, request in
+                self?.model.shelf.apply(action, to: request) ?? false
+            }
+            model.alerts.start(
+                model.shelf.tasks,
+                prompt: CommandLine.arguments.contains("--enable-reminders")
+                    || (model.shows(.web) && model.tools.endpoints.monitor && model.tools.notifyWeb
+                        && !model.tools.endpoints.hosts.isEmpty)
+                    || (model.shows(.ssh) && model.tools.endpoints.sshMonitor && model.tools.notifySSH
+                        && !model.tools.endpoints.favorites.isEmpty)
+            )
+            if CommandLine.arguments.contains("--test-reminder") { model.alerts.preview() }
+            NSWorkspace.shared.notificationCenter.addObserver(
+                self, selector: #selector(refreshReminders),
+                name: NSWorkspace.didWakeNotification, object: nil)
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(refreshReminders),
+                name: .NSSystemTimeZoneDidChange, object: nil)
+            item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+            item?.button?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: "Кромка")
+            item?.button?.toolTip = "Кромка • середина левого края"
+            let menu = NSMenu()
+            menu.addItem(withTitle: "Показать у левого края", action: #selector(reveal), keyEquivalent: "").target =
+                self
+            menu.addItem(withTitle: "Мини-режим", action: #selector(toggleMini), keyEquivalent: "m").target = self
+            menu.addItem(withTitle: "Оформление…", action: #selector(customize), keyEquivalent: ",").target = self
+            menu.addItem(withTitle: "Тестовое уведомление", action: #selector(TaskAlerts.preview), keyEquivalent: "")
+                .target = model.alerts
+            #if KROMKA_RELEASE
+                updates.install(in: menu, statusButton: item?.button)
+            #endif
+            menu.addItem(.separator())
+            menu.addItem(
+                withTitle: "Выйти из Кромки", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+            item?.menu = menu
+            let samples = Timer(
+                timeInterval: UsageHistory.interval, target: self, selector: #selector(sampleUsage), userInfo: nil,
+                repeats: true)
+            samples.tolerance = 0.15
+            RunLoop.main.add(samples, forMode: .common)
+            watchMovement()
+            NotificationCenter.default.addObserver(
+                self, selector: #selector(dismiss),
+                name: NSApplication.didChangeScreenParametersNotification, object: nil)
         #endif
     }
 
@@ -154,12 +180,15 @@ final class ShelfView: NSHostingView<Dashboard> {
 
     @objc private func sampleUsage() {
         model.sample()
-        let hour = Calendar.current.component(.hour, from:Date())
+        let hour = Calendar.current.component(.hour, from: Date())
         if hour != model.hour { model.hour = hour }
         model.backgroundRefresh()
         beacon.update(model, now: Date())
-        if panel.isVisible { model.refresh() }
-        else if timer == nil && previousPoint != NSEvent.mouseLocation { watchMovement() }
+        if panel.isVisible {
+            model.refresh()
+        } else if timer == nil && previousPoint != NSEvent.mouseLocation {
+            watchMovement()
+        }
     }
 
     private func watchMovement() {
@@ -200,7 +229,10 @@ final class ShelfView: NSHostingView<Dashboard> {
         model.highlightedResource = nil
         model.settings = nil
         model.editing = false
-        guard model.shelf.tasks.contains(where: { $0.id == id }) else { reveal(); return }
+        guard model.shelf.tasks.contains(where: { $0.id == id }) else {
+            reveal()
+            return
+        }
         if !model.board.mini { model.page = model.board.second.contains(.tasks) ? 1 : 0 }
         model.highlightedTask = id
         reveal()
@@ -230,7 +262,8 @@ final class ShelfView: NSHostingView<Dashboard> {
         guard panel.isVisible, content > 0, viewport > 0, let screen = panel.screen else { return }
         let available = screen.visibleFrame
         var frame = panel.frame
-        let target = PanelLayout.fitted(screen: available.height, current: frame.height, content: content, viewport: viewport)
+        let target = PanelLayout.fitted(
+            screen: available.height, current: frame.height, content: content, viewport: viewport)
         guard abs(frame.height - target) > 0.5, resizingTo != target else { return }
         let center = panel.isKeyWindow || model.busy ? frame.maxY - target : round(available.midY - target / 2)
         frame.origin.y = max(available.minY + 10, min(available.maxY - target - 10, center))
@@ -246,7 +279,9 @@ final class ShelfView: NSHostingView<Dashboard> {
                     if self?.resizingTo == target { self?.resizingTo = nil }
                 }
             }
-        } else { panel.setFrame(frame, display: true) }
+        } else {
+            panel.setFrame(frame, display: true)
+        }
         panel.invalidateShadow()
     }
 
@@ -254,12 +289,15 @@ final class ShelfView: NSHostingView<Dashboard> {
         let frame = screen.visibleFrame
         refreshReminders()
         beacon.clear()
-        if let front = NSWorkspace.shared.frontmostApplication, front.processIdentifier != ProcessInfo.processInfo.processIdentifier {
+        if let front = NSWorkspace.shared.frontmostApplication,
+            front.processIdentifier != ProcessInfo.processInfo.processIdentifier
+        {
             model.clips.target = front
         }
         model.visible = true
         model.refreshBoard()
-        let height = PanelLayout.height(screen: frame.height,
+        let height = PanelLayout.height(
+            screen: frame.height,
             events: model.connected ? max(1, model.agenda.count) : 0, tasks: model.shelf.tasks.count)
         let origin = NSPoint(x: screen.frame.minX + 10, y: round(frame.midY - height / 2))
         let now = ProcessInfo.processInfo.systemUptime
@@ -297,7 +335,7 @@ final class ShelfView: NSHostingView<Dashboard> {
         }
         panel.invalidateShadow()
         #if !QA
-        if timer == nil { watchMovement() }
+            if timer == nil { watchMovement() }
         #endif
     }
 

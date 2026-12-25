@@ -11,17 +11,22 @@ struct DeadlineButton: View {
     var saved: () -> Void = {}
 
     private var open: Binding<Bool> {
-        Binding(get: { model.scheduling == id }, set: { value in
-            if value { model.scheduling = id }
-            else if model.scheduling == id { model.scheduling = nil }
-        })
+        Binding(
+            get: { model.scheduling == id },
+            set: { value in
+                if value { model.scheduling = id } else if model.scheduling == id { model.scheduling = nil }
+            })
     }
     var body: some View {
-        Button { open.wrappedValue.toggle() } label: {
+        Button {
+            open.wrappedValue.toggle()
+        } label: {
             if let due {
                 if model.visible {
                     TimelineView(.everyMinute) { chip(due, now: $0.date) }
-                } else { chip(due, now: Date()) }
+                } else {
+                    chip(due, now: Date())
+                }
             } else {
                 Image(systemName: "calendar.badge.plus").font(.system(size: 13))
                     .frame(width: 28, height: 28).foregroundStyle(.white.opacity(0.6))
@@ -30,11 +35,15 @@ struct DeadlineButton: View {
         .help(due == nil ? "Указать срок" : "Изменить или убрать срок")
         .accessibilityLabel(due.map { "Срок " + $0.label(at: Date()) } ?? "Указать срок")
         .popover(isPresented: open, arrowEdge: .trailing) {
-            DeadlineEditor(original: due, reminder: reminder, snoozedUntil: snoozedUntil, tint: tint, alerts: model.alerts) { value, rule in
+            DeadlineEditor(
+                original: due, reminder: reminder, snoozedUntil: snoozedUntil, tint: tint, alerts: model.alerts
+            ) { value, rule in
                 open.wrappedValue = false
                 model.setDeadline(id: id, due: value, reminder: rule)
                 saved()
-            } cancel: { open.wrappedValue = false }
+            } cancel: {
+                open.wrappedValue = false
+            }
         }
     }
 
@@ -44,8 +53,9 @@ struct DeadlineButton: View {
         return HStack(spacing: 3) {
             if !done, let snoozedUntil, snoozedUntil > now {
                 Image(systemName: "clock.arrow.circlepath")
-            } else if late { Image(systemName: "exclamationmark.circle.fill") }
-            else if !done, let fire = (reminder ?? .standard(for: due)).fireDate(for: due), fire > now {
+            } else if late {
+                Image(systemName: "exclamationmark.circle.fill")
+            } else if !done, let fire = (reminder ?? .standard(for: due)).fireDate(for: due), fire > now {
                 Image(systemName: "bell.fill").font(.system(size: 9))
             }
             Text(due.label(at: now)).monospacedDigit().lineLimit(1)
@@ -75,8 +85,10 @@ private struct DeadlineEditor: View {
     @State private var timed: Bool
     private let calendar = Calendar.autoupdatingCurrent
 
-    init(original: Deadline?, reminder: Reminder?, snoozedUntil: Date?, tint: Color, alerts: TaskAlerts,
-         save: @escaping (Deadline?, Reminder?) -> Void, cancel: @escaping () -> Void) {
+    init(
+        original: Deadline?, reminder: Reminder?, snoozedUntil: Date?, tint: Color, alerts: TaskAlerts,
+        save: @escaping (Deadline?, Reminder?) -> Void, cancel: @escaping () -> Void
+    ) {
         self.alerts = alerts
         self.originalRule = original.map { reminder ?? .standard(for: $0) }
         self.snoozedUntil = snoozedUntil
@@ -87,7 +99,8 @@ private struct DeadlineEditor: View {
         _custom = State(initialValue: !Self.presets.contains(minutes))
         let hasDay = original?.hasTime == false
         let current = original.flatMap { (reminder ?? .standard(for: $0)).fireDate(for: $0) }
-        _alarm = State(initialValue: hasDay ? current ?? Self.suggest(Date()) : Self.suggest(original?.date() ?? Date()))
+        _alarm = State(
+            initialValue: hasDay ? current ?? Self.suggest(Date()) : Self.suggest(original?.date() ?? Date()))
         _editedAlarm = State(initialValue: hasDay && current != nil)
         self.original = original
         self.tint = tint
@@ -161,7 +174,9 @@ private struct DeadlineEditor: View {
     private func dayButton(_ date: Date) -> some View {
         let selected = calendar.isDate(day, inSameDayAs: date)
         let today = calendar.isDateInToday(date)
-        return Button { day = date } label: {
+        return Button {
+            day = date
+        } label: {
             Text(String(calendar.component(.day, from: date)))
                 .font(.system(size: 13, weight: selected || today ? .bold : .medium, design: .rounded))
                 .foregroundStyle(selected ? Color.black : today ? tint : .white)
@@ -180,9 +195,15 @@ private struct DeadlineEditor: View {
                 if enabled && timed {
                     Menu {
                         ForEach(Self.presets, id: \.self) { minutes in
-                            Button(Reminder.intervalLabel(minutes)) { custom = false; lead = minutes }
+                            Button(Reminder.intervalLabel(minutes)) {
+                                custom = false
+                                lead = minutes
+                            }
                         }
-                        Button("Своё…") { custom = true; if lead == 0 { lead = 10 } }
+                        Button("Своё…") {
+                            custom = true
+                            if lead == 0 { lead = 10 }
+                        }
                     } label: {
                         HStack(spacing: 4) {
                             Text(custom ? "Своё" : Reminder.intervalLabel(lead))
@@ -191,8 +212,16 @@ private struct DeadlineEditor: View {
                             .padding(.horizontal, 8).frame(height: 25).background(tint.opacity(0.12), in: Capsule())
                     }.menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
                 } else if enabled {
-                    DatePicker("Когда напомнить", selection: Binding(get: { alarm }, set: { alarm = $0; editedAlarm = true }),
-                               displayedComponents: .hourAndMinute).datePickerStyle(.stepperField).labelsHidden().fixedSize()
+                    DatePicker(
+                        "Когда напомнить",
+                        selection: Binding(
+                            get: { alarm },
+                            set: {
+                                alarm = $0
+                                editedAlarm = true
+                            }),
+                        displayedComponents: .hourAndMinute
+                    ).datePickerStyle(.stepperField).labelsHidden().fixedSize()
                 }
             }.frame(height: 28)
             if timed && enabled && custom {
@@ -215,8 +244,11 @@ private struct DeadlineEditor: View {
                     Button("Разрешить уведомления в macOS ↗") { alerts.manage() }
                         .font(.caption).foregroundStyle(.orange)
                 } else if let snoozedUntil, original == selection, originalRule == rule, snoozedUntil > Date() {
-                    Label("Повтор · " + Deadline.timed(snoozedUntil).label(at: Date()), systemImage: "clock.arrow.circlepath")
-                        .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(tint)
+                    Label(
+                        "Повтор · " + Deadline.timed(snoozedUntil).label(at: Date()),
+                        systemImage: "clock.arrow.circlepath"
+                    )
+                    .font(.system(size: 11, weight: .medium)).monospacedDigit().foregroundStyle(tint)
                 } else if let fire = rule.fireDate(for: selection) {
                     if fire <= Date() {
                         Text("Время напоминания уже прошло").font(.caption).foregroundStyle(.orange)
@@ -232,8 +264,10 @@ private struct DeadlineEditor: View {
     }
 
     private var selection: Deadline {
-        let value = calendar.date(bySettingHour: calendar.component(.hour, from: time),
-                                  minute: calendar.component(.minute, from: time), second: 0, of: day) ?? day
+        let value =
+            calendar.date(
+                bySettingHour: calendar.component(.hour, from: time),
+                minute: calendar.component(.minute, from: time), second: 0, of: day) ?? day
         return Deadline(timed ? value : day, timed: timed)
     }
 
@@ -242,18 +276,25 @@ private struct DeadlineEditor: View {
             HStack {
                 Text("Срок задачи").font(.system(size: 15, weight: .semibold))
                 Spacer()
-                Button(action: cancel) { Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary) }
-                    .accessibilityLabel("Отмена")
+                Button(action: cancel) {
+                    Image(systemName: "xmark.circle.fill").font(.title3).foregroundStyle(.secondary)
+                }
+                .accessibilityLabel("Отмена")
             }
             HStack(spacing: 6) {
                 ForEach(0...1, id: \.self) { offset in
                     let target = calendar.date(byAdding: .day, value: offset, to: Date()) ?? Date()
                     let selected = calendar.isDate(day, inSameDayAs: target)
-                    Button { day = target; month = target } label: {
+                    Button {
+                        day = target
+                        month = target
+                    } label: {
                         Text(offset == 0 ? "Сегодня" : "Завтра")
                             .frame(maxWidth: .infinity, minHeight: 27)
                             .foregroundStyle(selected ? tint : Color.white)
-                            .background(selected ? tint.opacity(0.18) : .white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                            .background(
+                                selected ? tint.opacity(0.18) : .white.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 8))
                     }
                 }
             }
@@ -265,7 +306,9 @@ private struct DeadlineEditor: View {
                 if timed {
                     DatePicker("Время", selection: $time, displayedComponents: .hourAndMinute)
                         .datePickerStyle(.stepperField).labelsHidden().fixedSize()
-                } else { Text("Весь день").foregroundStyle(.secondary) }
+                } else {
+                    Text("Весь день").foregroundStyle(.secondary)
+                }
             }.frame(height: 28)
             reminderControls
             HStack {
@@ -273,15 +316,20 @@ private struct DeadlineEditor: View {
                     Button("Убрать срок") { save(nil, nil) }.foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button { save(selection, rule) } label: {
+                Button {
+                    save(selection, rule)
+                } label: {
                     Text("Готово").fontWeight(.semibold).foregroundStyle(.black)
                         .padding(.horizontal, 17).frame(height: 30).background(tint, in: Capsule())
                 }
             }
         }.buttonStyle(.plain).tint(tint).frame(width: 244).padding(15)
             .foregroundStyle(.white)
-            .background(LinearGradient(colors: [Color(red: 0.14, green: 0.17, blue: 0.22), Color(red: 0.07, green: 0.075, blue: 0.12)],
-                                       startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14))
+            .background(
+                LinearGradient(
+                    colors: [Color(red: 0.14, green: 0.17, blue: 0.22), Color(red: 0.07, green: 0.075, blue: 0.12)],
+                    startPoint: .topLeading, endPoint: .bottomTrailing), in: RoundedRectangle(cornerRadius: 14)
+            )
             .environment(\.locale, Locale(identifier: "ru_RU")).preferredColorScheme(.dark)
     }
 }

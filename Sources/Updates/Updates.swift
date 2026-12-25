@@ -8,9 +8,10 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
     )
     private var updater: SPUUpdater { controller.updater }
     private weak var statusButton: NSStatusBarButton?
-    private let check = NSMenuItem(title: "Проверить обновления…",
-                                   action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
-                                   keyEquivalent: "")
+    private let check = NSMenuItem(
+        title: "Проверить обновления…",
+        action: #selector(SPUStandardUpdaterController.checkForUpdates(_:)),
+        keyEquivalent: "")
 
     func install(in menu: NSMenu, statusButton: NSStatusBarButton?) {
         self.statusButton = statusButton
@@ -19,8 +20,10 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
         menu.addItem(withTitle: "Кромка " + version, action: nil, keyEquivalent: "")
         check.target = controller
         menu.addItem(check)
-        menu.addItem(withTitle: "Проверять автоматически", action: #selector(toggleChecks), keyEquivalent: "").target = self
-        menu.addItem(withTitle: "Устанавливать при выходе", action: #selector(toggleDownloads), keyEquivalent: "").target = self
+        menu.addItem(withTitle: "Проверять автоматически", action: #selector(toggleChecks), keyEquivalent: "").target =
+            self
+        menu.addItem(withTitle: "Устанавливать при выходе", action: #selector(toggleDownloads), keyEquivalent: "")
+            .target = self
         controller.startUpdater()
     }
 
@@ -43,7 +46,9 @@ final class UpdateMenu: NSObject, NSMenuItemValidation, @MainActor SPUStandardUs
 
     var supportsGentleScheduledUpdateReminders: Bool { true }
 
-    func standardUserDriverWillHandleShowingUpdate(_ show: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState) {
+    func standardUserDriverWillHandleShowingUpdate(
+        _ show: Bool, forUpdate update: SUAppcastItem, state: SPUUserUpdateState
+    ) {
         guard !state.userInitiated else { return }
         check.title = "Доступна Кромка " + update.displayVersionString + "…"
         statusButton?.image = NSImage(systemSymbolName: "arrow.down.circle.fill", accessibilityDescription: check.title)

@@ -57,7 +57,9 @@ struct TrackTitle: View {
             .overlay {
                 if hover {
                     GeometryReader { proxy in
-                        let width = (value as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 14, weight: .semibold)]).width
+                        let width = (value as NSString).size(withAttributes: [
+                            .font: NSFont.systemFont(ofSize: 14, weight: .semibold)
+                        ]).width
                         TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { frame in
                             let distance = max(0, width - proxy.size.width + 4)
                             let cycle = distance / 34 + 2
@@ -94,15 +96,18 @@ struct GlassMotion: ViewModifier {
                         .shadow(color: tint.opacity(strength), radius: 7)
                 }
                 if enabled, let point {
-                    Circle().fill(RadialGradient(colors: [.white.opacity(0.115), .clear], center: .center, startRadius: 0, endRadius: 125))
-                        .frame(width: 250, height: 250).position(point)
+                    Circle().fill(
+                        RadialGradient(
+                            colors: [.white.opacity(0.115), .clear], center: .center, startRadius: 0, endRadius: 125)
+                    )
+                    .frame(width: 250, height: 250).position(point)
                 }
             }.frame(maxWidth: .infinity, maxHeight: .infinity)
                 .clipShape(shape).allowsHitTesting(false)
         }.onContinuousHover { phase in
             guard enabled else { return }
             switch phase {
-            case let .active(p): point = p
+            case .active(let p): point = p
             case .ended: point = nil
             }
         }.onChange(of: enabled) { _, _ in point = nil }
@@ -118,10 +123,17 @@ struct EffectControls: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     private var tint: Color { accent.color }
     private func option(_ name: String, _ flag: Binding<Bool>) -> some View {
-        Toggle(isOn: flag) { HStack { Text(name); Spacer() } }
-            .toggleStyle(.switch).controlSize(.small).tint(tint).frame(height: 26)
+        Toggle(isOn: flag) {
+            HStack {
+                Text(name)
+                Spacer()
+            }
+        }
+        .toggleStyle(.switch).controlSize(.small).tint(tint).frame(height: 26)
     }
-    private func slider(_ title: String, _ value: Binding<Double>, _ limits: ClosedRange<Double>, _ unit: String) -> some View {
+    private func slider(_ title: String, _ value: Binding<Double>, _ limits: ClosedRange<Double>, _ unit: String)
+        -> some View
+    {
         HStack {
             Text(title).frame(width: 104, alignment: .leading)
             Slider(value: value, in: limits, step: unit == "%" ? 0.05 : 1).tint(tint).accessibilityLabel(title)
@@ -138,22 +150,30 @@ struct EffectControls: View {
                         accent = theme.accent
                     } label: {
                         VStack(spacing: 5) {
-                            RoundedRectangle(cornerRadius: 10).fill(LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing))
-                                .frame(height: 33)
-                                .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(fx.theme == theme ? tint : .white.opacity(0.15), lineWidth: 1.5))
-                                .overlay { if fx.theme == theme { Image(systemName: "checkmark").fontWeight(.bold) } }
+                            RoundedRectangle(cornerRadius: 10).fill(
+                                LinearGradient(colors: theme.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                            )
+                            .frame(height: 33)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10).strokeBorder(
+                                    fx.theme == theme ? tint : .white.opacity(0.15), lineWidth: 1.5)
+                            )
+                            .overlay { if fx.theme == theme { Image(systemName: "checkmark").fontWeight(.bold) } }
                             Text(theme.rawValue).font(.system(size: 10.5, weight: .medium))
                         }.frame(maxWidth: .infinity)
                     }
                 }
             }
             HStack(spacing: 2) {
-                ForEach(Array(["Стекло","Движение","Плеер","Mac"].enumerated()), id: \.offset) { index, name in
-                    Button { page = index } label: {
+                ForEach(Array(["Стекло", "Движение", "Плеер", "Mac"].enumerated()), id: \.offset) { index, name in
+                    Button {
+                        page = index
+                    } label: {
                         Text(name).font(.system(size: 12, weight: .semibold))
                             .foregroundStyle(index == page ? tint : .white.opacity(0.7))
                             .frame(maxWidth: .infinity, minHeight: 30)
-                            .background(index == page ? tint.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 9))
+                            .background(
+                                index == page ? tint.opacity(0.15) : .clear, in: RoundedRectangle(cornerRadius: 9))
                     }
                 }
             }.padding(2).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 11))
@@ -171,7 +191,7 @@ struct EffectControls: View {
                 option("Отметка выполненных задач", $fx.complete)
                 option("Перелистывание цифр", $fx.digits)
                 HStack(spacing: 8) {
-                    ForEach(["folder.fill","paperplane.fill","terminal.fill","music.note"], id: \.self) { icon in
+                    ForEach(["folder.fill", "paperplane.fill", "terminal.fill", "music.note"], id: \.self) { icon in
                         Image(systemName: icon)
                             .font(.system(size: 17, weight: .medium))
                             .frame(maxWidth: .infinity).frame(height: 42)
@@ -181,7 +201,9 @@ struct EffectControls: View {
                     }
                 }.foregroundStyle(tint)
             } else if page == 2 {
-                Button { Model.accessibilitySettings() } label: {
+                Button {
+                    Model.accessibilitySettings()
+                } label: {
                     Label("Открыть универсальный доступ", systemImage: "arrow.up.forward.app")
                         .font(.system(size: 12, weight: .medium)).foregroundStyle(tint).frame(height: 27)
                 }
@@ -192,12 +214,19 @@ struct EffectControls: View {
                 option("Плавная смена трека", $fx.dissolve)
                 option("Бегущая строка при наведении", $fx.marquee)
                 HStack(spacing: 10) {
-                    if fx.cover { Image(systemName: "music.note").frame(width: 34, height: 34).background(tint.opacity(0.22), in: RoundedRectangle(cornerRadius: 9)) }
-                    TrackTitle(value: "Кромка  ·  Предпросмотр длинного названия трека", marquee: live && !reduce && fx.marquee)
+                    if fx.cover {
+                        Image(systemName: "music.note").frame(width: 34, height: 34).background(
+                            tint.opacity(0.22), in: RoundedRectangle(cornerRadius: 9))
+                    }
+                    TrackTitle(
+                        value: "Кромка  ·  Предпросмотр длинного названия трека", marquee: live && !reduce && fx.marquee
+                    )
                     if fx.equalizer && live && !reduce { Equalizer(tint: tint) }
                 }.padding(10).background(tint.opacity(fx.blur ? 0.16 : 0.04), in: RoundedRectangle(cornerRadius: 12))
             } else {
-                Picker("Вид", selection: $fx.chart) { ForEach(ChartMode.allCases, id: \.self) { Text($0.rawValue).tag($0) } }.pickerStyle(.segmented)
+                Picker("Вид", selection: $fx.chart) {
+                    ForEach(ChartMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
                 Footer(metrics: metrics, mint: tint, fx: fx, live: live && !reduce, open: {})
                     .allowsHitTesting(false)
                 option("Цвет по нагрузке", $fx.warnings)

@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import ImageIO
 
 struct MediaInfo: Equatable {
     let bundle: String
@@ -20,7 +22,8 @@ struct MediaInfo: Equatable {
 
     static func decode(_ line: String, received: Date = Date()) -> Self? {
         guard let json = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-              let row = json["payload"] as? [String: Any] else { return nil }
+            let row = json["payload"] as? [String: Any]
+        else { return nil }
         func text(_ key: String) -> String {
             (row[key] as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         }
@@ -35,7 +38,7 @@ struct MediaInfo: Equatable {
         let parent = text("parentApplicationBundleIdentifier")
         let bundle = parent.isEmpty ? text("bundleIdentifier") : parent
         let title = text("title")
-        let duration = seconds("durationMicros").flatMap { $0 > 0 && $0 < 31536000 ? $0 : nil }
+        let duration = seconds("durationMicros").flatMap { $0 > 0 && $0 < 31_536_000 ? $0 : nil }
         let position = seconds("elapsedTimeMicros")
         guard !bundle.isEmpty, !title.isEmpty || position != nil else { return nil }
         let rate = number("playbackRate")
@@ -43,12 +46,13 @@ struct MediaInfo: Equatable {
         let time = seconds("timestampEpochMicros").flatMap { $0 > 0 ? Date(timeIntervalSince1970: $0) : nil }
         let commands = row["supportedCommands"] as? [[String: Any]] ?? []
         let seek = commands.contains { cmd in
-            (cmd["id"] as? Int == 24 || cmd["name"] as? String == "SeekToPlaybackPosition") &&
-                cmd["enabled"] as? Bool == true
+            (cmd["id"] as? Int == 24 || cmd["name"] as? String == "SeekToPlaybackPosition")
+                && cmd["enabled"] as? Bool == true
         }
-        return Self(bundle: bundle, title: title, artist: text("artist"), playing: active,
-                    position: position, duration: duration, rate: active ? max(0, rate ?? 1) : 0,
-                    timestamp: time ?? received, art: (row["artworkData"] as? String).flatMap(Artwork.init), canSeek: seek)
+        return Self(
+            bundle: bundle, title: title, artist: text("artist"), playing: active,
+            position: position, duration: duration, rate: active ? max(0, rate ?? 1) : 0,
+            timestamp: time ?? received, art: (row["artworkData"] as? String).flatMap(Artwork.init), canSeek: seek)
     }
 
     func elapsed(at now: Date) -> Double? {
@@ -65,9 +69,6 @@ struct MediaInfo: Equatable {
     }
 }
 
-import ImageIO
-import CoreGraphics
-
 struct Artwork: Equatable, @unchecked Sendable {
     let key: Int
     let image: CGImage
@@ -78,38 +79,47 @@ struct Artwork: Equatable, @unchecked Sendable {
 
     init?(_ encoded: String) {
         guard !encoded.isEmpty, encoded.utf8.count < 12_000_000,
-              let data = Data(base64Encoded: encoded),
-              let src = CGImageSourceCreateWithData(data as CFData, nil),
-              let thumb = CGImageSourceCreateThumbnailAtIndex(src, 0, [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceThumbnailMaxPixelSize: 256,
-                kCGImageSourceCreateThumbnailWithTransform: true,
-                kCGImageSourceShouldCacheImmediately: true
-              ] as CFDictionary) else { return nil }
+            let data = Data(base64Encoded: encoded),
+            let src = CGImageSourceCreateWithData(data as CFData, nil),
+            let thumb = CGImageSourceCreateThumbnailAtIndex(
+                src, 0,
+                [
+                    kCGImageSourceCreateThumbnailFromImageAlways: true,
+                    kCGImageSourceThumbnailMaxPixelSize: 256,
+                    kCGImageSourceCreateThumbnailWithTransform: true,
+                    kCGImageSourceShouldCacheImmediately: true,
+                ] as CFDictionary)
+        else { return nil }
         image = thumb
         key = data.hashValue
         let space = CGColorSpaceCreateDeviceRGB()
         var bytes = [UInt8](repeating: 0, count: 8 * 8 * 4)
         let tiny = bytes.withUnsafeMutableBytes { buffer -> CGImage? in
-            let ctx = CGContext(data: buffer.baseAddress, width: 8, height: 8, bitsPerComponent: 8,
-                                bytesPerRow: 32, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            let ctx = CGContext(
+                data: buffer.baseAddress, width: 8, height: 8, bitsPerComponent: 8,
+                bytesPerRow: 32, space: space, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
             ctx?.interpolationQuality = .high
             ctx?.draw(thumb, in: CGRect(x: 0, y: 0, width: 8, height: 8))
             guard let ctx else { return nil }
             let data = Data(buffer)
             guard let provider = CGDataProvider(data: data as CFData) else { return nil }
-            return CGImage(width: 8, height: 8, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 32,
-                           space: space, bitmapInfo: ctx.bitmapInfo, provider: provider, decode: nil,
-                           shouldInterpolate: true, intent: .defaultIntent)
+            return CGImage(
+                width: 8, height: 8, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 32,
+                space: space, bitmapInfo: ctx.bitmapInfo, provider: provider, decode: nil,
+                shouldInterpolate: true, intent: .defaultIntent)
         }
         guard let tiny else { return nil }
         backdrop = tiny
-        var best = -1.0, sample = [0.5, 0.5, 0.5]
+        var best = -1.0
+        var sample = [0.5, 0.5, 0.5]
         for i in stride(from: 0, to: bytes.count, by: 4) where bytes[i + 3] > 128 {
-            let pixel = bytes[i..<i+3].map { Double($0) / 255 }
+            let pixel = bytes[i..<i + 3].map { Double($0) / 255 }
             let value = pixel.max() ?? 0
             let score = value - (pixel.min() ?? 0) + value * 0.2
-            if score > best { sample = pixel; best = score }
+            if score > best {
+                sample = pixel
+                best = score
+            }
         }
         rgb = sample
     }

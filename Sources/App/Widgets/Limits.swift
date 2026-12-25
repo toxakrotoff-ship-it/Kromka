@@ -17,7 +17,10 @@ import SwiftUI
             let fresh = await Task.detached(priority: .utility) { QuotaReader.read() }.value
                 .filter { ($0.reset ?? .distantFuture) > Date() }
             stale = fresh.isEmpty
-            if !stale { windows = fresh; updated = Date() }
+            if !stale {
+                windows = fresh
+                updated = Date()
+            }
             loading = false
         }
     }
@@ -38,7 +41,9 @@ struct Limits: View {
                     Text(date, format: .dateTime.hour().minute()).font(.caption).foregroundStyle(.secondary)
                         .help(date.formatted(date: .abbreviated, time: .shortened))
                 }
-                Button { store.refresh(manual: true) } label: {
+                Button {
+                    store.refresh(manual: true)
+                } label: {
                     Image(systemName: "arrow.clockwise").frame(width: 23, height: 22)
                 }.disabled(store.loading).help("Обновить лимит").accessibilityLabel("Обновить лимит")
             }
@@ -47,12 +52,18 @@ struct Limits: View {
                     .frame(maxWidth: .infinity, alignment: .leading).foregroundStyle(.secondary).font(.caption)
             }
             ForEach(store.windows) { row in
-                let color: Color = store.stale ? .secondary : row.remaining < 10 ? .red : row.remaining < 25 ? .orange : accent
+                let color: Color =
+                    store.stale ? .secondary : row.remaining < 10 ? .red : row.remaining < 25 ? .orange : accent
                 HStack(spacing: 5) {
                     Text(row.window)
                     if size != .small, let reset = row.reset {
-                        Text("·  сброс " + reset.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Locale(identifier:"ru_RU"))))
-                            .foregroundStyle(.secondary).lineLimit(1)
+                        Text(
+                            "·  сброс "
+                                + reset.formatted(
+                                    .dateTime.day().month(.abbreviated).hour().minute().locale(
+                                        Locale(identifier: "ru_RU")))
+                        )
+                        .foregroundStyle(.secondary).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                     Text("Осталось " + row.remaining.formatted(.number.precision(.fractionLength(0...1))) + "%")
@@ -61,9 +72,9 @@ struct Limits: View {
                 GeometryReader { g in
                     Capsule().fill(.white.opacity(0.13))
                     Capsule().fill(color).frame(width: g.size.width * row.remaining / 100)
-                }.frame(height: size.pick(3,5,9))
+                }.frame(height: size.pick(3, 5, 9))
             }
-        }.padding(.horizontal, 12).padding(.vertical, size.pick(5,9,15))
+        }.padding(.horizontal, 12).padding(.vertical, size.pick(5, 9, 15))
             .background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
             .help("Лимиты аккаунта ChatGPT из Codex CLI. Время справа — последняя проверка.")
     }

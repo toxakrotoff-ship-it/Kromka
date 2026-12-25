@@ -4,7 +4,8 @@ let directory = URL(fileURLWithPath: CommandLine.arguments[1])
 for side in [16, 32, 128, 256, 512] {
     for scale in [1, 2] {
         let px = side * scale
-        let image = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
+        let image = NSBitmapImageRep(
+            bitmapDataPlanes: nil, pixelsWide: px, pixelsHigh: px, bitsPerSample: 8,
             samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
             bytesPerRow: 0, bitsPerPixel: 0)!
         NSGraphicsContext.saveGraphicsState()
@@ -16,8 +17,9 @@ for side in [16, 32, 128, 256, 512] {
             NSBezierPath(roundedRect: NSRect(x: x, y: y, width: w, height: h), xRadius: r, yRadius: r)
         }
         let base = box(86, 86, 852, 852, 200)
-        NSGradient(starting: NSColor(srgbRed: 0.25, green: 0.28, blue: 0.39, alpha: 1),
-                   ending: NSColor(srgbRed: 0.065, green: 0.08, blue: 0.13, alpha: 1))!.draw(in: base, angle: -70)
+        NSGradient(
+            starting: NSColor(srgbRed: 0.25, green: 0.28, blue: 0.39, alpha: 1),
+            ending: NSColor(srgbRed: 0.065, green: 0.08, blue: 0.13, alpha: 1))!.draw(in: base, angle: -70)
         NSColor.white.withAlphaComponent(0.25).setStroke()
         base.lineWidth = 10
         base.stroke()

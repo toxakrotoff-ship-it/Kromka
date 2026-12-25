@@ -1,5 +1,9 @@
 import SwiftUI
 
+extension Color {
+    static let lilac = Color(red: 0.75, green: 0.71, blue: 1)
+}
+
 extension Hue {
     var color: Color {
         switch self {
@@ -21,9 +25,12 @@ struct ClockDisplay: View {
 
     var body: some View {
         Group {
-            if !visible { clock(Date()) }
-            else if style.seconds {
-                TimelineView(.periodic(from: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)), by: 1)) { clock($0.date) }
+            if !visible {
+                clock(Date())
+            } else if style.seconds {
+                TimelineView(.periodic(from: Date(timeIntervalSince1970: floor(Date().timeIntervalSince1970)), by: 1)) {
+                    clock($0.date)
+                }
             } else {
                 TimelineView(.everyMinute) { clock($0.date) }
             }
@@ -37,8 +44,9 @@ struct ClockDisplay: View {
             ClockNumerals(face: style.face, text: time.digits, size: size, flip: flip)
             if style.twelve { Text(time.period).font(.system(size: 10, weight: .bold)) }
         }.foregroundStyle(style.ink.color)
-        if style.dateLook == .hidden { digits }
-        else if style.side == .below {
+        if style.dateLook == .hidden {
+            digits
+        } else if style.side == .below {
             VStack(alignment: .leading, spacing: 5) {
                 digits
                 date(now, inline: true)
@@ -54,10 +62,12 @@ struct ClockDisplay: View {
 
     private func date(_ now: Date, inline: Bool) -> some View {
         let options = style.dateStyle
-        return DateLabel(now: now, format: style.dateLook, inline: inline, face: options.face,
-                         size: CGFloat(options.size.rawValue), tint: (options.match ? style.ink : options.ink).color)
-            .frame(maxWidth: inline ? nil : (style.seconds ? 111 : 141), alignment: .leading)
-            .fixedSize(horizontal: true, vertical: true).layoutPriority(1)
+        return DateLabel(
+            now: now, format: style.dateLook, inline: inline, face: options.face,
+            size: CGFloat(options.size.rawValue), tint: (options.match ? style.ink : options.ink).color
+        )
+        .frame(maxWidth: inline ? nil : (style.seconds ? 111 : 141), alignment: .leading)
+        .fixedSize(horizontal: true, vertical: true).layoutPriority(1)
     }
 }
 
@@ -72,23 +82,30 @@ struct StyleEditor: View {
     @Environment(\.accessibilityReduceTransparency) private var opaque
     private var accent: Color { look.panel.accent.color }
 
-    private func segments<T: Hashable, Content: View>(_ values: [T], current: T, @ViewBuilder label: @escaping (T) -> Content,
-                                       choose: @escaping (T) -> Void) -> some View {
+    private func segments<T: Hashable, Content: View>(
+        _ values: [T], current: T, @ViewBuilder label: @escaping (T) -> Content,
+        choose: @escaping (T) -> Void
+    ) -> some View {
         HStack(spacing: 3) {
             ForEach(values, id: \.self) { value in
-                Button { choose(value) } label: {
+                Button {
+                    choose(value)
+                } label: {
                     label(value).lineLimit(1).minimumScaleFactor(0.84)
                         .font(.system(size: 12, weight: current == value ? .semibold : .medium))
                         .foregroundStyle(current == value ? Color.black.opacity(0.85) : .white.opacity(0.86))
                         .frame(maxWidth: .infinity).frame(height: 28)
-                        .background(current == value ? accent.opacity(0.94) : .clear, in: RoundedRectangle(cornerRadius: 8))
+                        .background(
+                            current == value ? accent.opacity(0.94) : .clear, in: RoundedRectangle(cornerRadius: 8))
                 }.accessibilityAddTraits(current == value ? .isSelected : [])
             }
         }.padding(3).background(.white.opacity(0.065), in: RoundedRectangle(cornerRadius: 11))
     }
 
-    private func choice<T: Hashable>(_ label: String, _ values: [T], _ binding: Binding<T>,
-                                     title: @escaping (T) -> String) -> some View {
+    private func choice<T: Hashable>(
+        _ label: String, _ values: [T], _ binding: Binding<T>,
+        title: @escaping (T) -> String
+    ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).fontWeight(.medium)
             segments(values, current: binding.wrappedValue, label: { Text(title($0)) }) { binding.wrappedValue = $0 }
@@ -105,9 +122,16 @@ struct StyleEditor: View {
             HStack(spacing: 4) {
                 ForEach(Hue.allCases, id: \.self) { hue in
                     let selected = binding.wrappedValue == hue
-                    Button { binding.wrappedValue = hue } label: {
+                    Button {
+                        binding.wrappedValue = hue
+                    } label: {
                         Circle().fill(hue.color).frame(width: 24, height: 24)
-                            .overlay { if selected { Image(systemName: "checkmark").font(.system(size: 11, weight: .bold)).foregroundStyle(.black) } }
+                            .overlay {
+                                if selected {
+                                    Image(systemName: "checkmark").font(.system(size: 11, weight: .bold))
+                                        .foregroundStyle(.black)
+                                }
+                            }
                             .padding(3).overlay(Circle().strokeBorder(selected ? hue.color : .clear, lineWidth: 1))
                             .frame(maxWidth: .infinity, minHeight: 32)
                     }.help(hue.rawValue).accessibilityLabel(hue.rawValue)
@@ -130,7 +154,8 @@ struct StyleEditor: View {
                 ForEach(0..<2, id: \.self) { row in
                     HStack(spacing: 6) {
                         ForEach(ClockFace.allCases.dropFirst(row * 4).prefix(4), id: \.self) { face in
-                            sample(face.rawValue, selected: look.clock.face == face, choose: { look.clock.face = face }) {
+                            sample(face.rawValue, selected: look.clock.face == face, choose: { look.clock.face = face })
+                            {
                                 ClockNumerals(face: face, text: "08:24", size: 18)
                                     .frame(height: 25).foregroundStyle(look.clock.ink.color)
                             }
@@ -142,16 +167,22 @@ struct StyleEditor: View {
         }
     }
 
-    private func sample<Preview: View>(_ name: String, selected: Bool, choose: @escaping () -> Void,
-                                     @ViewBuilder preview: () -> Preview) -> some View {
+    private func sample<Preview: View>(
+        _ name: String, selected: Bool, choose: @escaping () -> Void,
+        @ViewBuilder preview: () -> Preview
+    ) -> some View {
         Button(action: choose) {
             VStack(spacing: 4) {
                 preview()
                 Text(name).font(.system(size: 10.5, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
                     .foregroundStyle(selected ? accent : Color.white.opacity(0.77))
             }.padding(.vertical, 7).frame(maxWidth: .infinity)
-                .background(selected ? accent.opacity(0.14) : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 11))
-                .overlay(RoundedRectangle(cornerRadius: 11).strokeBorder(selected ? accent : .white.opacity(0.08), lineWidth: selected ? 1.4 : 0.6))
+                .background(
+                    selected ? accent.opacity(0.14) : .white.opacity(0.06), in: RoundedRectangle(cornerRadius: 11)
+                )
+                .overlay(
+                    RoundedRectangle(cornerRadius: 11).strokeBorder(
+                        selected ? accent : .white.opacity(0.08), lineWidth: selected ? 1.4 : 0.6))
         }.accessibilityLabel(name).accessibilityAddTraits(selected ? .isSelected : [])
     }
 
@@ -167,9 +198,14 @@ struct StyleEditor: View {
                     ForEach(0..<2, id: \.self) { row in
                         HStack(spacing: 7) {
                             ForEach(DateFace.allCases.dropFirst(row * 2).prefix(2), id: \.self) { face in
-                                sample(face.rawValue, selected: options.face == face, choose: { look.clock.dateStyle.face = face }) {
-                                    DateLabel(now: now, format: look.clock.dateLook, inline: false,
-                                              face: face, size: 13, tint: tint).frame(height: 36)
+                                sample(
+                                    face.rawValue, selected: options.face == face,
+                                    choose: { look.clock.dateStyle.face = face }
+                                ) {
+                                    DateLabel(
+                                        now: now, format: look.clock.dateLook, inline: false,
+                                        face: face, size: 13, tint: tint
+                                    ).frame(height: 36)
                                 }
                             }
                         }
@@ -178,7 +214,8 @@ struct StyleEditor: View {
                 choice("Расположение", DateSide.allCases, $look.clock.side) { $0.rawValue }
                 choice("Размер", DateSize.allCases, $look.clock.dateStyle.size) { String($0.rawValue) + " пт" }
                 Toggle("В цвет часов", isOn: $look.clock.dateStyle.match)
-                    .toggleStyle(.switch).controlSize(.small).tint(accent).frame(maxWidth: .infinity, alignment: .leading)
+                    .toggleStyle(.switch).controlSize(.small).tint(accent).frame(
+                        maxWidth: .infinity, alignment: .leading)
                 if !options.match { palette("Цвет даты", $look.clock.dateStyle.ink) }
             }
         }
@@ -197,20 +234,37 @@ struct StyleEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             segments(StyleTab.allCases, current: tab, label: { Text($0.rawValue) }, choose: select)
-            if tab == .clock { clock }
-            else if tab == .date { dateControls }
-            else if tab == .panel { panel }
-            else { EffectControls(fx: $fx, accent: $look.panel.accent, live: live, metrics: metrics) }
+            if tab == .clock {
+                clock
+            } else if tab == .date {
+                dateControls
+            } else if tab == .panel {
+                panel
+            } else {
+                EffectControls(fx: $fx, accent: $look.panel.accent, live: live, metrics: metrics)
+            }
             Button {
-                if tab == .clock { look.clock.resetClock() }
-                else if tab == .date { look.clock.resetDate() }
-                else if tab == .panel { look.panel = PanelStyle(); board = Board() }
-                else { fx = Effects() }
+                if tab == .clock {
+                    look.clock.resetClock()
+                } else if tab == .date {
+                    look.clock.resetDate()
+                } else if tab == .panel {
+                    look.panel = PanelStyle()
+                    board = Board()
+                } else {
+                    fx = Effects()
+                }
             } label: {
-                Label(tab == .clock ? "Сбросить настройки часов" : tab == .date ? "Сбросить настройки даты" : tab == .panel ? "Сбросить настройки панели" : "Сбросить эффекты",
-                      systemImage: "arrow.counterclockwise")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 30)
+                Label(
+                    tab == .clock
+                        ? "Сбросить настройки часов"
+                        : tab == .date
+                            ? "Сбросить настройки даты"
+                            : tab == .panel ? "Сбросить настройки панели" : "Сбросить эффекты",
+                    systemImage: "arrow.counterclockwise"
+                )
+                .font(.system(size: 12)).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, minHeight: 30)
             }
         }.padding(.vertical, 3)
     }

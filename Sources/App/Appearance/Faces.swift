@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreText
+import SwiftUI
 
 extension ClockFace {
     var design: Font.Design {
@@ -20,17 +20,17 @@ private struct LEDGlyph: View {
             let mask = Self.masks[character.wholeNumberValue ?? 0]
             let points: [(CGFloat, CGFloat, Bool)] = [
                 (3, 0.55, false), (5.42, 2.75, true), (5.42, 7.25, true), (3, 9.45, false),
-                (0.58, 7.25, true), (0.58, 2.75, true), (3, 5, false)
+                (0.58, 7.25, true), (0.58, 2.75, true), (3, 5, false),
             ]
             for (index, segment) in points.enumerated() {
                 var ctx = context
-                ctx.translateBy(x: size.width/2 + (segment.0-3)*u, y: size.height/2 + (segment.1-5)*u)
+                ctx.translateBy(x: size.width / 2 + (segment.0 - 3) * u, y: size.height / 2 + (segment.1 - 5) * u)
                 if segment.2 { ctx.rotate(by: .degrees(90)) }
                 let a = segment.2 ? 2.05 : 2.20
                 var path = Path()
-                path.move(to: CGPoint(x: -a*u, y: 0))
-                for (x,y) in [(0.52-a,-0.52),(a-0.52,-0.52),(a,0),(a-0.52,0.52),(0.52-a,0.52)] {
-                    path.addLine(to: CGPoint(x: x*u, y: y*u))
+                path.move(to: CGPoint(x: -a * u, y: 0))
+                for (x, y) in [(0.52 - a, -0.52), (a - 0.52, -0.52), (a, 0), (a - 0.52, 0.52), (0.52 - a, 0.52)] {
+                    path.addLine(to: CGPoint(x: x * u, y: y * u))
                 }
                 path.closeSubpath()
                 ctx.opacity = (mask & (1 << index)) == 0 ? 0.09 : 1
@@ -46,7 +46,8 @@ private struct OutlineGlyph: View {
         let font = NSFont.monospacedDigitSystemFont(ofSize: 100, weight: .heavy) as CTFont
         var paths: [Character: CGPath] = [:]
         for c in "0123456789" {
-            var scalar = String(c).utf16.first!, glyph: CGGlyph = 0
+            var scalar = String(c).utf16.first!
+            var glyph: CGGlyph = 0
             if CTFontGetGlyphsForCharacters(font, &scalar, &glyph, 1) {
                 paths[c] = CTFontCreatePathForGlyph(font, glyph, nil)?.normalized()
             }
@@ -58,7 +59,7 @@ private struct OutlineGlyph: View {
             guard let path = Self.outlines[character] else { return }
             let box = path.boundingBoxOfPath
             let scale = min(size.height / 80, size.width / 60)
-            ctx.translateBy(x: size.width/2, y: size.height/2)
+            ctx.translateBy(x: size.width / 2, y: size.height / 2)
             ctx.scaleBy(x: scale, y: -scale)
             ctx.translateBy(x: -box.midX, y: -box.midY)
             ctx.stroke(Path(path), with: .foreground, style: StrokeStyle(lineWidth: 3.8, lineJoin: .round))
@@ -74,17 +75,22 @@ private struct FlipTile: View {
         Text(verbatim: String(digit)).font(.system(size: height, weight: .bold, design: .rounded))
             .monospacedDigit().minimumScaleFactor(0.6).lineLimit(1)
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(LinearGradient(colors: [Color(white: 0.22), Color(white: 0.09)], startPoint: .top, endPoint: .bottom))
+            .background(
+                LinearGradient(colors: [Color(white: 0.22), Color(white: 0.09)], startPoint: .top, endPoint: .bottom))
     }
     var body: some View {
         let tile = RoundedRectangle(cornerRadius: height * 0.14, style: .continuous)
         VStack(spacing: 0) {
             ForEach([true, false], id: \.self) { top in
                 ZStack {
-                    number.frame(height: height).offset(y: top ? height/4 : -height/4)
-                        .frame(height: height/2).clipped().id(digit)
-                        .transition(flip ? .asymmetric(insertion: top ? .identity : .hinge(top: false),
-                                                     removal: top ? .hinge(top: true) : .identity) : .identity)
+                    number.frame(height: height).offset(y: top ? height / 4 : -height / 4)
+                        .frame(height: height / 2).clipped().id(digit)
+                        .transition(
+                            flip
+                                ? .asymmetric(
+                                    insertion: top ? .identity : .hinge(top: false),
+                                    removal: top ? .hinge(top: true) : .identity) : .identity
+                        )
                         .zIndex(top ? 0 : 1)
                 }.background(Color(white: 0.07)).clipped()
             }
@@ -99,12 +105,13 @@ private struct Hinge: ViewModifier {
     let angle: Double
     let top: Bool
     func body(content: Content) -> some View {
-        content.rotation3DEffect(.degrees(angle), axis: (x: 1, y: 0, z: 0), anchor: top ? .bottom : .top, perspective: 0.4)
+        content.rotation3DEffect(
+            .degrees(angle), axis: (x: 1, y: 0, z: 0), anchor: top ? .bottom : .top, perspective: 0.4)
     }
 }
 
-private extension AnyTransition {
-    static func hinge(top: Bool) -> AnyTransition {
+extension AnyTransition {
+    fileprivate static func hinge(top: Bool) -> AnyTransition {
         .modifier(active: Hinge(angle: top ? -89 : 89, top: top), identity: Hinge(angle: 0, top: top))
     }
 }
@@ -148,8 +155,7 @@ struct ClockNumerals: View {
                     } else {
                         ZStack {
                             Group {
-                                if face == .led { LEDGlyph(character: digit) }
-                                else { OutlineGlyph(character: digit) }
+                                if face == .led { LEDGlyph(character: digit) } else { OutlineGlyph(character: digit) }
                             }.id(digit).transition(flip ? .opacity : .identity)
                         }.frame(width: width * h, height: h)
                             .animation(flip ? .easeOut(duration: 0.15) : nil, value: digit)
@@ -174,8 +180,11 @@ private struct DotText: View {
                 for (y, row) in (DotMatrix.rows[character] ?? []).enumerated() {
                     for x in 0..<width where row & (1 << (width - 1 - x)) != 0 {
                         let cell = CGRect(x: CGFloat(x) * pitch, y: CGFloat(y) * pitch, width: pitch, height: pitch)
-                        if square { dots.addRect(cell.insetBy(dx: -0.02, dy: -0.02)) }
-                        else { dots.addEllipse(in: cell.insetBy(dx: pitch * 0.085, dy: pitch * 0.085)) }
+                        if square {
+                            dots.addRect(cell.insetBy(dx: -0.02, dy: -0.02))
+                        } else {
+                            dots.addEllipse(in: cell.insetBy(dx: pitch * 0.085, dy: pitch * 0.085))
+                        }
                     }
                 }
                 context.fill(dots, with: .foreground)
@@ -215,12 +224,16 @@ struct DateLabel: View {
 
     var body: some View {
         let ru = Locale(identifier: "ru_RU")
-        let weekday = now.formatted(.dateTime.weekday(format == .full ? .wide : .abbreviated).locale(ru)).capitalized(with: ru)
+        let weekday = now.formatted(.dateTime.weekday(format == .full ? .wide : .abbreviated).locale(ru)).capitalized(
+            with: ru)
         let day = now.formatted(.dateTime.day().locale(ru))
         let month = now.formatted(.dateTime.day().month(format == .full ? .wide : .abbreviated).locale(ru))
         let numeric = now.formatted(.dateTime.day(.twoDigits).month(.twoDigits).year().locale(ru))
         let title = format == .digits ? numeric : month
-        let layout = inline ? AnyLayout(HStackLayout(spacing: 6)) : AnyLayout(VStackLayout(alignment: .leading, spacing: face == .dot ? 4 : 1))
+        let layout =
+            inline
+            ? AnyLayout(HStackLayout(spacing: 6))
+            : AnyLayout(VStackLayout(alignment: .leading, spacing: face == .dot ? 4 : 1))
         Group {
             switch face {
             case .classic:
@@ -247,12 +260,16 @@ struct DateLabel: View {
                             .frame(maxHeight: .infinity)
                     }.frame(width: size * 2.15, height: size * 2.15)
                         .background(tint.opacity(0.17)).clipShape(RoundedRectangle(cornerRadius: 6))
-                    if format == .digits { Text(numeric).monospacedDigit() }
-                    else {
+                    if format == .digits {
+                        Text(numeric).monospacedDigit()
+                    } else {
                         layout {
                             Text(weekday).fontWeight(.semibold)
-                            Text(now.formatted(.dateTime.month(format == .full ? .wide : .abbreviated).locale(ru)).capitalized(with: ru))
-                                .font(.system(size: size - 1, weight: .medium)).foregroundStyle(Color.white.opacity(0.8))
+                            Text(
+                                now.formatted(.dateTime.month(format == .full ? .wide : .abbreviated).locale(ru))
+                                    .capitalized(with: ru)
+                            )
+                            .font(.system(size: size - 1, weight: .medium)).foregroundStyle(Color.white.opacity(0.8))
                         }
                     }
                 }

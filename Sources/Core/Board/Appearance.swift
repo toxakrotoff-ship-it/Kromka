@@ -1,13 +1,29 @@
 import Foundation
 
-enum StyleTab: String, CaseIterable { case clock = "Часы", date = "Дата", panel = "Панель", effects = "Эффекты" }
+enum StyleTab: String, CaseIterable {
+    case clock = "Часы"
+    case date = "Дата"
+    case panel = "Панель"
+    case effects = "Эффекты"
+}
 enum Hue: String, Codable, CaseIterable {
-    case white = "Белый", mint = "Мята", sky = "Небо", violet = "Сирень"
-    case pink = "Роза", peach = "Персик", gold = "Золото"
+    case white = "Белый"
+    case mint = "Мята"
+    case sky = "Небо"
+    case violet = "Сирень"
+    case pink = "Роза"
+    case peach = "Персик"
+    case gold = "Золото"
 }
 enum ClockFace: String, Codable, CaseIterable {
-    case rounded = "Мягкий", standard = "Системный", mono = "Моно", dot = "DOT"
-    case led = "LED", pixel = "Pixel", retro = "Retro Flip", outline = "Outline"
+    case rounded = "Мягкий"
+    case standard = "Системный"
+    case mono = "Моно"
+    case dot = "DOT"
+    case led = "LED"
+    case pixel = "Pixel"
+    case retro = "Retro Flip"
+    case outline = "Outline"
 }
 
 enum DotMatrix {
@@ -27,7 +43,7 @@ enum DotMatrix {
         ":": [0, 0, 1, 0, 1, 0, 0],
         "D": [30, 17, 17, 17, 17, 17, 30],
         "O": [14, 17, 17, 17, 17, 17, 14],
-        "T": [31, 4, 4, 4, 4, 4, 4]
+        "T": [31, 4, 4, 4, 4, 4, 4],
     ]
 
     static func width(_ character: Character) -> Int { character == ":" || character == "." ? 1 : 5 }
@@ -36,16 +52,26 @@ enum DotMatrix {
     }
 }
 enum ClockSize: Int, Codable, CaseIterable {
-    case small = 24, regular = 30, large = 36
+    case small = 24
+    case regular = 30
+    case large = 36
 }
 enum DateLook: String, Codable, CaseIterable {
-    case full = "Полная", short = "Краткая", digits = "Цифры", hidden = "Нет"
+    case full = "Полная"
+    case short = "Краткая"
+    case digits = "Цифры"
+    case hidden = "Нет"
 }
 enum DateFace: String, Codable, CaseIterable {
-    case classic = "Классика", badge = "Акцент", calendar = "Календарь", dot = "DOT"
+    case classic = "Классика"
+    case badge = "Акцент"
+    case calendar = "Календарь"
+    case dot = "DOT"
 }
 enum DateSize: Int, Codable, CaseIterable {
-    case small = 11, regular = 13, large = 15
+    case small = 11
+    case regular = 13
+    case large = 15
 }
 struct DateOptions: Codable, Equatable {
     var face = DateFace.classic
@@ -54,10 +80,14 @@ struct DateOptions: Codable, Equatable {
     var match = false
 }
 enum DateSide: String, Codable, CaseIterable {
-    case left = "Слева", right = "Справа", below = "Снизу"
+    case left = "Слева"
+    case right = "Справа"
+    case below = "Снизу"
 }
 enum GlassStyle: String, Codable, CaseIterable {
-    case light = "Лёгкое", regular = "Обычное", dense = "Плотное"
+    case light = "Лёгкое"
+    case regular = "Обычное"
+    case dense = "Плотное"
 }
 enum SectionID: String, Codable, CaseIterable {
     case apps, folders, player, calendar, tasks, metrics, limits
@@ -145,17 +175,20 @@ struct Appearance: Codable, Equatable {
     var panel = PanelStyle()
 
     static func load(_ defaults: UserDefaults) -> Self {
-        guard let data = defaults.data(forKey: key) else { return Self() }
-        return (try? JSONDecoder().decode(Self.self, from: data)) ?? Self()
+        defaults.readJSON(Self.self, forKey: key) ?? Self()
     }
 
     func save(_ defaults: UserDefaults) {
-        if let data = try? JSONEncoder().encode(self) { defaults.set(data, forKey: Self.key) }
+        defaults.writeJSON(self, forKey: Self.key)
     }
 }
 
 enum Theme: String, CaseIterable, Codable {
-    case graphite = "Graphite", aurora = "Aurora", midnight = "Midnight", frost = "Frost", sunset = "Sunset"
+    case graphite = "Graphite"
+    case aurora = "Aurora"
+    case midnight = "Midnight"
+    case frost = "Frost"
+    case sunset = "Sunset"
     var accent: Hue {
         switch self {
         case .graphite: return .white
@@ -166,7 +199,10 @@ enum Theme: String, CaseIterable, Codable {
         }
     }
 }
-enum ChartMode: String, CaseIterable, Codable { case plot = "Графики", rings = "Кольца" }
+enum ChartMode: String, CaseIterable, Codable {
+    case plot = "Графики"
+    case rings = "Кольца"
+}
 
 struct Effects: Codable, Equatable {
     static let key = "effects.v1"
@@ -195,7 +231,6 @@ struct Effects: Codable, Equatable {
     var wantsArt: Bool { artTint || cover || blur }
 
     static func load(_ defaults: UserDefaults) -> Effects {
-        guard let data = defaults.data(forKey: key) else { return Effects() }
-        return (try? JSONDecoder().decode(Effects.self, from: data)) ?? Effects()
+        defaults.readJSON(Self.self, forKey: key) ?? Self()
     }
 }
