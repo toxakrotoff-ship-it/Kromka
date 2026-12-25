@@ -107,7 +107,12 @@ extension Tests {
         precondition(SiteStatus(status: 302, ms: 120, expiry: nil).up)
         let pods =
             #"{"SPBluetoothDataType":[{"device_connected":[{"AirPods":{"device_batteryLevelLeft":"63%","device_batteryLevelRight":"70%","device_batteryLevelCase":"42%"}}]}]}"#
-        precondition(Accessory.parse(Data(pods.utf8)).first?.parts == ["Кейс 42%", "Л 63%", "П 70%"])
+        let headset = Accessory.parse(Data(pods.utf8)).first
+        precondition(headset?.parts == ["Кейс 42%", "Л 63%", "П 70%"])
+        precondition(headset?.primaryCharge == 42)
+        let mouse = #"{"SPBluetoothDataType":[{"device_connected":[{"Mouse":{"battery":"101%"}}]}]}"#
+        let devices = Accessory.parse(Data(mouse.utf8))
+        precondition(devices.count == 1 && devices[0].primaryCharge == nil)
         print("PASS SSH aliases, HTTPS hosts, three AirPods levels")
     }
 

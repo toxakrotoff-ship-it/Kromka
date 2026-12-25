@@ -29,11 +29,16 @@ extension Model {
         if board.mini { board.mini = false }
         page = min(1, max(0, to))
     }
+    var boardVisible: Bool { visible && drawer == nil && settings == nil }
+
+    private func refreshProject() {
+        guard workspace.selected != nil, shows(.git), !privacy, modes.focus == nil else { return }
+        tools.reload(.git, paths: shelf.folders)
+    }
+
     func refreshBoard() {
-        guard visible && drawer == nil && settings == nil else { return }
-        if workspace.selected != nil && shows(.git) && !privacy && modes.focus == nil {
-            tools.reload(.git, paths: shelf.folders)
-        }
+        guard boardVisible else { return }
+        refreshProject()
         if active(.player) {
             startMedia()
             updatePlayback()
@@ -49,12 +54,9 @@ extension Model {
         #if !QA
             tools.monitor.tick(tools, web: shows(.web), ssh: shows(.ssh))
         #endif
-        if visible && drawer == nil && settings == nil {
-            if workspace.selected != nil && shows(.git) && !privacy && modes.focus == nil {
-                tools.reload(.git, paths: shelf.folders)
-            }
-            for key in [SectionID.git, .devices, .web] where active(key) { tools.reload(key, paths: shelf.folders) }
-        }
+        guard boardVisible else { return }
+        refreshProject()
+        for key in [SectionID.git, .devices, .web] where active(key) { tools.reload(key, paths: shelf.folders) }
     }
 }
 

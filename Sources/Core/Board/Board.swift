@@ -4,7 +4,14 @@ enum WidgetSize: String, CaseIterable, Codable {
     case small = "S"
     case medium = "M"
     case large = "L"
-    func pick<T>(_ s: T, _ m: T, _ l: T) -> T { self == .small ? s : self == .medium ? m : l }
+
+    func pick<T>(_ small: T, _ medium: T, _ large: T) -> T {
+        switch self {
+        case .small: return small
+        case .medium: return medium
+        case .large: return large
+        }
+    }
 }
 
 struct Board: Codable, Equatable {
@@ -38,7 +45,8 @@ struct Board: Codable, Equatable {
         if !folded.insert(key).inserted { folded.remove(key) }
     }
     func theme(_ manual: Theme, hour: Int) -> Theme {
-        auto ? ((7..<20).contains(hour) ? day : night) : manual
+        guard auto else { return manual }
+        return (7..<20).contains(hour) ? day : night
     }
     static func load(_ defaults: UserDefaults) -> Board {
         guard var board = defaults.readJSON(Self.self, forKey: key) else { return Board() }

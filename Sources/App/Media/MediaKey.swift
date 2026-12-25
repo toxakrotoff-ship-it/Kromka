@@ -3,7 +3,16 @@ import IOKit.hidsystem
 
 enum MediaKey: CaseIterable {
     case previous, play, next
-    var code: Int {
+
+    var command: String {
+        switch self {
+        case .previous: return "previous-track"
+        case .play: return "toggle-play-pause"
+        case .next: return "next-track"
+        }
+    }
+
+    private var code: Int {
         switch self {
         case .previous: return Int(NX_KEYTYPE_PREVIOUS)
         case .play: return Int(NX_KEYTYPE_PLAY)

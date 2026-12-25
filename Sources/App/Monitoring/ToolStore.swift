@@ -7,6 +7,10 @@ struct Endpoints: Codable, Equatable {
     var monitor = true
     var sshMonitor = true
 
+    var resourceIDs: Set<String> {
+        Set(hosts.map { "web:" + $0 } + favorites.map { "ssh:" + $0 })
+    }
+
     mutating func addSite(_ input: String, project: String?) -> String? {
         guard let key = SiteProbe.endpoint(input), !hosts.contains(key) else { return nil }
         hosts.append(key)
@@ -39,7 +43,7 @@ struct Endpoints: Codable, Equatable {
     @Published var endpoints: Endpoints {
         didSet {
             if oldValue.hosts != endpoints.hosts || oldValue.favorites != endpoints.favorites {
-                history.retain(Set(endpoints.hosts.map { "web:" + $0 } + endpoints.favorites.map { "ssh:" + $0 }))
+                history.retain(endpoints.resourceIDs)
             }
             defaults.writeJSON(endpoints, forKey: "endpoints.v1")
             if oldValue.favorites != endpoints.favorites || oldValue.sshMonitor != endpoints.sshMonitor {
@@ -57,6 +61,7 @@ struct Endpoints: Codable, Equatable {
     @Published var sites: [String: SiteStatus] = [:]
     @Published var devices: [Accessory] = []
     @Published var aliases: [String] = []
+    var favoriteAliases: [String] { endpoints.favorites.filter(aliases.contains) }
     @Published var fetching = Set<SectionID>()
     private var repoDate = Date.distantPast, deviceDate = Date.distantPast, webDate = Date.distantPast
     private var lastFolders = [String]()
@@ -102,7 +107,7 @@ struct Endpoints: Codable, Equatable {
         case .ssh:
             guard force || (endpoints.sshMonitor && now.timeIntervalSince(serverDate) >= 300) else { return }
             aliases = LocalTools.aliases()
-            let keys = (recheck ?? endpoints.favorites).filter(aliases.contains)
+            let keys = recheck?.filter(aliases.contains) ?? favoriteAliases
             if recheck == nil { serverDate = now }
             fetching.insert(key)
             Task {

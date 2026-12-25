@@ -9,6 +9,8 @@ extension Tests {
         board.swapPage(.git)
         board.fold(.web)
         board.sizes[.tasks] = .large
+        precondition(board.theme(.sunset, hour: 12) == .sunset)
+        precondition(WidgetSize.allCases.map { $0.pick(2, 4, 8) } == [2, 4, 8])
         board.auto = true
         precondition(board.page(0).contains(.git) && board.folded.contains(.web))
         precondition(board.theme(.sunset, hour: 7) == .frost && board.theme(.sunset, hour: 20) == .midnight)

@@ -69,7 +69,10 @@ struct Tray {
         guard items.count < Self.capacity else { return false }
         switch item {
         case .file(let u): guard u.isFileURL else { return false }
-        case .text(let text): guard text.utf8.count <= 300000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        case .text(let text):
+            guard text.utf8.count <= 300000, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return false
+            }
         case .image(let data):
             let bytes = items.reduce(0) { total, p in
                 if case .image(let d) = p { return total + d.count }

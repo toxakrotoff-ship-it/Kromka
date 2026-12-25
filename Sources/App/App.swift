@@ -1,58 +1,4 @@
 import AppKit
-import SwiftUI
-
-final class EdgePanel: NSPanel {
-    override var canBecomeKey: Bool { true }
-    override var canBecomeMain: Bool { false }
-    var escape: () -> Void = {}
-    var navigate: (Int) -> Void = { _ in }
-    private var horizontal: CGFloat = 0
-    private var vertical: CGFloat = 0
-    private var switched = false
-    private var lastScroll: TimeInterval = 0
-    override func cancelOperation(_ sender: Any?) { escape() }
-    override func sendEvent(_ event: NSEvent) {
-        if event.type == .keyDown && event.keyCode == 53 {
-            escape()
-            return
-        }
-        if event.type == .swipe && abs(event.deltaX) > abs(event.deltaY) {
-            navigate(event.deltaX < 0 ? 1 : 0)
-            return
-        }
-        if event.type == .scrollWheel && event.hasPreciseScrollingDeltas && event.momentumPhase.isEmpty {
-            if event.phase.contains(.began) || event.timestamp - lastScroll > 0.4 {
-                horizontal = 0
-                vertical = 0
-                switched = false
-            }
-            lastScroll = event.timestamp
-            horizontal += event.scrollingDeltaX
-            vertical += abs(event.scrollingDeltaY)
-            if abs(horizontal) > 1.65 * vertical && abs(horizontal) > 5 {
-                if abs(horizontal) > 55 && !switched {
-                    switched = true
-                    navigate(horizontal < 0 ? 1 : 0)
-                }
-                return
-            }
-        }
-        super.sendEvent(event)
-    }
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command,
-            let key = event.charactersIgnoringModifiers,
-            let action = ["c": "copy:", "v": "paste:", "x": "cut:", "a": "selectAll:", "z": "undo:"][key],
-            NSApp.sendAction(NSSelectorFromString(action), to: nil, from: self)
-        {
-            return true
-        }
-        return super.performKeyEquivalent(with: event)
-    }
-}
-final class ShelfView: NSHostingView<Dashboard> {
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-}
 
 @MainActor final class App: NSObject, NSApplicationDelegate {
     #if KROMKA_RELEASE
@@ -71,17 +17,6 @@ final class ShelfView: NSHostingView<Dashboard> {
     private var timer: Timer?
     private var idleMonitor: Any?
     private var trackingMenus = Set<ObjectIdentifier>()
-
-    @objc private func menuTracking(_ notification: Notification) {
-        guard let menu = notification.object as? NSMenu else { return }
-        let key = ObjectIdentifier(menu)
-        if notification.name == NSMenu.didBeginTrackingNotification {
-            trackingMenus.insert(key)
-        } else {
-            trackingMenus.remove(key)
-        }
-    }
-
     private var previousPoint = CGPoint.zero
     private var stationarySince: TimeInterval = 0
     private var lastPlayback: TimeInterval = 0
@@ -95,20 +30,22 @@ final class ShelfView: NSHostingView<Dashboard> {
         contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel],
         backing: .buffered, defer: false)
 
+    @objc private func menuTracking(_ notification: Notification) {
+        guard let menu = notification.object as? NSMenu else { return }
+        let key = ObjectIdentifier(menu)
+        if notification.name == NSMenu.didBeginTrackingNotification {
+            trackingMenus.insert(key)
+        } else {
+            trackingMenus.remove(key)
+        }
+    }
+
     func applicationDidFinishLaunching(_ notification: Notification) {
         // A pop-up menu can extend beyond the panel, past its normal auto-hide boundary.
         for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
             NotificationCenter.default.addObserver(self, selector: #selector(menuTracking(_:)), name: name, object: nil)
         }
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = true
-        panel.isReleasedWhenClosed = false
-        panel.hidesOnDeactivate = false
-        panel.becomesKeyOnlyIfNeeded = true
-        panel.isFloatingPanel = true
-        panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        panel.configure()
         lastDrag = dragBoard.changeCount
         fileEdge.entered = { [weak self] screen, point in
             self?.showPocketForFile(on: screen, at: point) ?? false
@@ -132,7 +69,8 @@ final class ShelfView: NSHostingView<Dashboard> {
             }
         }
         model.fit = { [weak self] content, viewport in
-            self?.fit(content: content, viewport: viewport)
+            guard let self else { return }
+            self.panel.fit(content: content, viewport: viewport, model: self.model)
         }
         model.sample()
 
@@ -352,38 +290,7 @@ final class ShelfView: NSHostingView<Dashboard> {
         model.stopMedia()
     }
 
-    private var resizingTo: CGFloat?
-    private func fit(content: CGFloat, viewport: CGFloat) {
-        guard panel.isVisible, !model.waitingForFile, content > 0, viewport > 0, let screen = panel.screen else { return }
-        let available = screen.visibleFrame
-        var frame = panel.frame
-        let target = PanelLayout.fitted(
-            screen: available.height, current: frame.height, content: content, viewport: viewport)
-        guard abs(frame.height - target) > 0.5, resizingTo != target else { return }
-        let center = panel.isKeyWindow || model.busy ? frame.maxY - target : round(available.midY - target / 2)
-        frame.origin.y = max(available.minY + 10, min(available.maxY - target - 10, center))
-        frame.size.height = target
-        // The compact file target has no room for a row. Show the list on the first layout pass.
-        let expandingDrop = model.drawer == .tray && panel.frame.height <= PanelLayout.dropHeight
-        if !expandingDrop && model.fx.resize && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
-            resizingTo = target
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.17
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().setFrame(frame, display: true)
-            } completionHandler: { [weak self] in
-                DispatchQueue.main.async {
-                    if self?.resizingTo == target { self?.resizingTo = nil }
-                }
-            }
-        } else {
-            panel.setFrame(frame, display: true)
-        }
-        panel.invalidateShadow()
-    }
-
     func show(on screen: NSScreen, manual: Bool, fileY: CGFloat? = nil) {
-        let frame = screen.visibleFrame
         refreshReminders()
         beacon.clear()
         if let front = NSWorkspace.shared.frontmostApplication,
@@ -393,58 +300,10 @@ final class ShelfView: NSHostingView<Dashboard> {
         }
         model.visible = true
         model.refreshBoard()
-        let height =
-            model.drawer == .tray
-            ? min(fileY == nil ? 380 : PanelLayout.dropHeight, frame.height - 20)
-            : PanelLayout.height(
-                screen: frame.height,
-                events: model.connected ? max(1, model.agenda.count) : 0, tasks: model.shelf.tasks.count)
-        let origin = NSPoint(
-            x: model.modes.right ? screen.frame.maxX - PanelLayout.width - 10 : screen.frame.minX + 10,
-            y: max(frame.minY + 10, min(frame.maxY - height - 10, round((fileY ?? frame.midY) - height / 2))))
         let now = ProcessInfo.processInfo.systemUptime
         lastPlayback = now
         grace = now + (manual ? 2.5 : 0.15)
-        let initial = NSRect(origin: origin, size: NSSize(width: PanelLayout.width, height: height))
-        if fileY != nil {
-            // Supersede any in-flight resize from the previous page before placing the drop target.
-            resizingTo = nil
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0
-                panel.animator().setFrame(initial, display: false)
-            }
-        }
-        panel.setFrame(initial, display: false)
-        if !(panel.contentView is ShelfView) {
-            let view = ShelfView(rootView: Dashboard(m: model))
-            view.sizingOptions = []
-            view.autoresizingMask = [.width, .height]
-            panel.contentView = view
-        }
-        if fileY == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !panel.isVisible {
-            if model.fx.spring, let view = panel.contentView {
-                view.wantsLayer = true
-                let movement = CASpringAnimation(keyPath: "transform.translation.x")
-                movement.fromValue = model.modes.right ? 26 : -26
-                movement.toValue = 0
-                movement.mass = 1
-                movement.stiffness = 370
-                movement.damping = 28
-                movement.duration = movement.settlingDuration
-                view.layer?.add(movement, forKey: "appearance")
-            }
-            panel.alphaValue = 0
-            panel.orderFrontRegardless()
-            NSAnimationContext.runAnimationGroup { context in
-                context.duration = 0.14
-                context.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                panel.animator().alphaValue = 1
-            }
-        } else {
-            panel.alphaValue = 1
-            panel.orderFrontRegardless()
-        }
-        panel.invalidateShadow()
+        panel.present(model: model, on: screen, fileY: fileY)
         model.presentation += 1
         #if !QA
             if timer == nil { watchMovement() }

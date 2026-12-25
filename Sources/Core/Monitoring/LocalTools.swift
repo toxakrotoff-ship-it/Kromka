@@ -52,7 +52,26 @@ struct Accessory: Equatable {
     private struct Level: Equatable {
         let label: String
         let percent: Int
+
+        init?(key: String, value: Any) {
+            let key = key.lowercased()
+            guard key.contains("battery"),
+                let percent = Int(String(describing: value).filter(\.isNumber)),
+                (0...100).contains(percent)
+            else { return nil }
+            self.percent = percent
+            if key.contains("left") {
+                label = "Л "
+            } else if key.contains("right") {
+                label = "П "
+            } else if key.contains("case") {
+                label = "Кейс "
+            } else {
+                label = ""
+            }
+        }
     }
+    var primaryCharge: Int? { levels.first?.percent }
     var parts: [String] { levels.map { tr($0.label) + String($0.percent) + "%" } }
     var symbol: String {
         let key = name.lowercased()
@@ -71,16 +90,7 @@ struct Accessory: Equatable {
             let devices = group["device_connected"] as? [[String: [String: Any]]] ?? []
             for pair in devices {
                 for (name, info) in pair {
-                    var levels = [Level]()
-                    for key in info.keys.sorted() where key.lowercased().contains("battery") {
-                        let k = key.lowercased()
-                        let label =
-                            k.contains("left") ? "Л " : k.contains("right") ? "П " : k.contains("case") ? "Кейс " : ""
-                        let number = String(describing: info[key] ?? "").filter(\.isNumber)
-                        if let value = Int(number), (0...100).contains(value) {
-                            levels.append(Level(label: label, percent: value))
-                        }
-                    }
+                    let levels = info.sorted { $0.key < $1.key }.compactMap { Level(key: $0.key, value: $0.value) }
                     result.append(Accessory(name: name, levels: levels))
                 }
             }

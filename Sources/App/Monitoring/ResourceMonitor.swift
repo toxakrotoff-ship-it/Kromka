@@ -52,26 +52,26 @@ import UserNotifications
     func tick(_ store: ToolStore, web: Bool, ssh: Bool, now: Date = Date()) {
         guard !posting else { return }
         let hosts = web && store.endpoints.monitor ? store.endpoints.hosts : []
-        let aliases =
-            ssh && store.endpoints.sshMonitor
-            ? store.endpoints.favorites.filter(store.aliases.contains) : []
+        let aliases = ssh && store.endpoints.sshMonitor ? store.favoriteAliases : []
         let previous = tracker.announced
         let watched = hosts.map { "web:" + $0 }
         let ports = aliases.map { "ssh:" + $0 }
-        journal.keep(Set(store.endpoints.hosts.map { "web:" + $0 } + store.endpoints.favorites.map { "ssh:" + $0 }))
+        journal.keep(store.endpoints.resourceIDs)
         tracker.keep(Set((store.notifyWeb ? watched : []) + (store.notifySSH ? ports : [])))
         if tracker.announced != previous { save() }
         guard online, !store.fetching.contains(.web), !store.fetching.contains(.ssh) else { return }
         for host in hosts {
             if let status = store.sites[host], status.checked >= validSince {
-                journal.observe(.web(host, status), now: now)
-                if store.notifyWeb { tracker.observe(.web(host, status), now: now) }
+                let sample = ResourceCheck.web(host, status)
+                journal.observe(sample, now: now)
+                if store.notifyWeb { tracker.observe(sample, now: now) }
             }
         }
         for alias in aliases {
             if let state = store.servers[alias], state.checked >= validSince {
-                journal.observe(.ssh(alias, state), now: now)
-                if store.notifySSH { tracker.observe(.ssh(alias, state), now: now) }
+                let sample = ResourceCheck.ssh(alias, state)
+                journal.observe(sample, now: now)
+                if store.notifySSH { tracker.observe(sample, now: now) }
             }
         }
         for notice in journal.notices {

@@ -123,8 +123,14 @@ import UserNotifications
                 failed = true
             }
         }
-        let next: State =
-            failed ? .failed : allowed ? .ready : settings.authorizationStatus == .denied ? .blocked : .unknown
+        let next: State
+        if failed {
+            next = .failed
+        } else if allowed {
+            next = .ready
+        } else {
+            next = settings.authorizationStatus == .denied ? .blocked : .unknown
+        }
         if state != next { state = next }
         if ask || submitted || !stale.isEmpty {
             logger.notice(

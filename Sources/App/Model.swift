@@ -152,7 +152,7 @@ import SwiftUI
     let stream = MediaStream()
     var fit: (CGFloat, CGFloat) -> Void = { _, _ in }
     func startMedia() {
-        guard visible, drawer == nil, settings == nil, active(.player) else { return }
+        guard boardVisible, active(.player) else { return }
         stream.start(artwork: fx.wantsArt) { [weak self] update in
             guard let self else { return }
             if self.media != update { self.media = update }
@@ -174,7 +174,7 @@ import SwiftUI
         })
     private var checkingPlayback = false
     func updatePlayback() {
-        guard visible, drawer == nil, settings == nil, active(.player), !checkingPlayback else { return }
+        guard boardVisible, active(.player), !checkingPlayback else { return }
         checkingPlayback = true
         let players = playerIDs
         DispatchQueue.global(qos: .utility).async { [self] in
@@ -300,10 +300,9 @@ import SwiftUI
         message = ""
         accessNotice = false
         if media != nil && stream.running, let path = MediaControl.executable() {
-            let command = key == .play ? "toggle-play-pause" : key == .next ? "next-track" : "previous-track"
             let child = Process()
             child.executableURL = URL(fileURLWithPath: path)
-            child.arguments = [command]
+            child.arguments = [key.command]
             child.standardError = FileHandle.nullDevice
             child.standardOutput = FileHandle.nullDevice
             child.terminationHandler = { [weak self] proc in
@@ -356,23 +355,20 @@ import SwiftUI
     func refresh(force: Bool = false) {
         let now = Date()
         guard !privacy, drawer == nil, modes.focus == nil, settings == nil || settings == .effects else { return }
-        if (active(.limits) || (nowEnabled && workspace.selected != nil && shows(.limits))) && visible
-            && settings == nil
-        {
-            limits.refresh()
-        }
-        if shows(.metrics), now.timeIntervalSince(diskRead) >= 15 {
-            sampled.updateDisk()
-            diskRead = now
+        if boardVisible {
+            let projectNeedsLimits = nowEnabled && workspace.selected != nil && shows(.limits)
+            if active(.limits) || projectNeedsLimits { limits.refresh() }
         }
         if shows(.metrics) {
+            if now.timeIntervalSince(diskRead) >= 15 {
+                sampled.updateDisk()
+                diskRead = now
+            }
             sampled.battery = fx.battery ? Battery.current() : nil
             metrics.value = sampled
         }
         guard settings == nil && (active(.calendar) || (nowEnabled && shows(.calendar))) else { return }
-        #if QA
-            return
-        #else
+        #if !QA
             guard now.timeIntervalSince(lastRefresh) > (force ? 5 : 45) else { return }
             lastRefresh = now
             let status = EKEventStore.authorizationStatus(for: .event)
@@ -390,15 +386,22 @@ import SwiftUI
             let fmt = DateFormatter()
             fmt.dateFormat = "HH:mm"
             let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
-            agenda = list.prefix(12).map {
-                let time =
-                    $0.isAllDay ? tr("Весь день") : ($0.startDate < now ? tr("Сейчас") : fmt.string(from: $0.startDate))
-                let text = [$0.url?.absoluteString, $0.location, $0.notes].compactMap { $0 }.joined(separator: " ")
+            agenda = list.prefix(12).map { event in
+                let time: String
+                if event.isAllDay {
+                    time = tr("Весь день")
+                } else if event.startDate < now {
+                    time = tr("Сейчас")
+                } else {
+                    time = fmt.string(from: event.startDate)
+                }
+                let text = [event.url?.absoluteString, event.location, event.notes].compactMap { $0 }.joined(
+                    separator: " ")
                 let join = detector?.matches(in: text, range: NSRange(text.startIndex..., in: text))
                     .compactMap { $0.url.flatMap { AgendaRow.meetingURL($0.absoluteString) } }.first
                 return AgendaRow(
-                    time: time, title: $0.title ?? tr("Событие"), start: $0.isAllDay ? nil : $0.startDate,
-                    end: $0.endDate, join: join)
+                    time: time, title: event.title ?? tr("Событие"), start: event.isAllDay ? nil : event.startDate,
+                    end: event.endDate, join: join)
             }
         #endif
     }

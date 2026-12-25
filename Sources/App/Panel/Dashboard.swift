@@ -22,18 +22,18 @@ private struct Highlight: ViewModifier {
     }
 }
 
-private let glint = LinearGradient(
-    colors: [.white.opacity(0.42), .white.opacity(0.09), .white.opacity(0.04), .white.opacity(0.20)],
-    startPoint: .topLeading, endPoint: .bottomTrailing)
-
 struct Dashboard: View {
+    static let glint = LinearGradient(
+        colors: [.white.opacity(0.42), .white.opacity(0.09), .white.opacity(0.04), .white.opacity(0.20)],
+        startPoint: .topLeading, endPoint: .bottomTrailing)
+
     @ObservedObject var m: Model
     @State private var dropping = false
     @FocusState private var focus: Bool
     @FocusState private var clockFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduce
-    private var animate: Bool { m.visible && !reduce }
-    private var mint: Color { m.appearance.panel.accent.color }
+    var animate: Bool { m.visible && !reduce }
+    var mint: Color { m.appearance.panel.accent.color }
 
     private func tool(_ icon: String, _ hint: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -41,11 +41,13 @@ struct Dashboard: View {
                 .frame(width: 30, height: 30)
         }.help(hint).accessibilityLabel(hint)
     }
-    private func badge(_ path: String, size: CGFloat) -> some View {
+
+    func badge(_ path: String, size: CGFloat) -> some View {
         Image(nsImage: m.icon(path))
             .resizable().interpolation(.high).frame(width: size, height: size)
             .modifier(Magnify(enabled: animate && m.fx.zoom && !m.editing))
     }
+
     private var header: some View {
         HStack(spacing: 6) {
             Button {
@@ -81,12 +83,12 @@ struct Dashboard: View {
                         .background(mint, in: Capsule())
                 }.clipShape(Capsule())
             } else {
-                tool(
-                    m.editing ? "checkmark.circle.fill" : "slider.horizontal.3",
-                    m.editing ? tr("Готово") : (m.board.mini || m.page == 1 ? tr("Виджеты") : tr("Изменить ярлыки"))
-                ) {
+                let editsWidgets = m.board.mini || m.page == 1
+                let editTitle = editsWidgets ? tr("Виджеты") : tr("Изменить ярлыки")
+                tool(m.editing ? "checkmark.circle.fill" : "slider.horizontal.3", m.editing ? tr("Готово") : editTitle)
+                {
                     focus = false
-                    if !m.editing && (m.board.mini || m.page == 1) {
+                    if !m.editing && editsWidgets {
                         m.customize(.panel)
                     } else {
                         m.editing.toggle()
@@ -98,6 +100,7 @@ struct Dashboard: View {
             }
         }
     }
+
     private func shortcuts(_ key: SectionID) -> some View {
         VStack(spacing: 10) {
             if m.editing && key == .apps {
@@ -166,113 +169,7 @@ struct Dashboard: View {
             }
         }
     }
-    private func mediaButton(_ symbol: String, _ title: String, key: MediaKey) -> some View {
-        let main = key == .play
-        return Button {
-            m.send(key)
-        } label: {
-            Image(systemName: symbol)
-                .font(.system(size: main ? 15 : 14, weight: .semibold))
-                .foregroundStyle(main ? Color.black : Color.white)
-                .offset(x: symbol == "play.fill" ? 1 : 0)
-                .frame(width: 34, height: 34)
-                .background(main ? mint : Color.clear, in: Circle())
-        }
-        .clipShape(Circle()).contentShape(Circle()).help(title).accessibilityLabel(title)
-    }
 
-    private var music: some View {
-        let scale = m.board.size(.player)
-        let state = m.playback
-        let info = m.media
-        let source = info.flatMap { m.playerPath($0.bundle) }
-        let active = info?.playing ?? !state.playing.isEmpty
-        let fallback = m.players.first { state.playing.contains($0) } ?? m.players.first { state.output.contains($0) }
-        let path = info == nil ? fallback : source
-        let name = path.map { URL(fileURLWithPath: $0).deletingPathExtension().lastPathComponent }
-        let video = path.map { state.video.contains($0) } ?? false
-        let status =
-            info?.playing == false ? tr("Пауза") : video ? tr("Видео") : active ? tr("Играет") : tr("Аудиовыход")
-        let details = [name, info?.artist, name == nil && info == nil ? nil : status].compactMap { $0 }.filter {
-            !$0.isEmpty
-        }.joined(separator: "  ·  ")
-        let accent = active ? mint : mint.opacity(0.75)
-        let art = info?.art
-        let change = animate && m.fx.dissolve
-        let artworkID = art?.key ?? 0
-        return VStack(alignment: .leading, spacing: 7) {
-            if info != nil || !details.isEmpty {
-                HStack(spacing: 10) {
-                    if scale != .small, m.fx.cover, let art {
-                        art.cover.scaledToFill().frame(
-                            width: video ? scale.pick(0, 82, 106) : scale.pick(0, 58, 82), height: scale.pick(0, 58, 82)
-                        )
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.white.opacity(0.18)))
-                        .id(art.key).transition(.opacity)
-                    }
-                    VStack(alignment: .leading, spacing: 5) {
-                        if let info, !info.title.isEmpty {
-                            TrackTitle(value: info.title, marquee: animate && m.fx.marquee)
-                                .id(info.identity).transition(.opacity)
-                        }
-                        if !details.isEmpty {
-                            HStack(spacing: 5) {
-                                if animate && active && m.fx.equalizer {
-                                    Equalizer(tint: accent)
-                                } else {
-                                    Image(systemName: video ? "play.rectangle.fill" : "waveform")
-                                }
-                                Text(verbatim: details).lineLimit(1).truncationMode(.middle)
-                            }.font(.system(size: 11.5, weight: .medium)).foregroundStyle(accent).help(details)
-                        }
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                }.animation(change ? .easeInOut(duration: 0.3) : nil, value: info?.identity)
-                    .animation(change ? .easeInOut(duration: 0.3) : nil, value: artworkID)
-            }
-            if let info, info.position != nil || info.duration != nil {
-                TimeBar(info: info, color: accent, enabled: m.fx.seek && info.canSeek) { m.seek(info, fraction: $0) }
-            }
-            HStack(spacing: 4) {
-                ForEach(m.players, id: \.self) { player in
-                    let title = URL(fileURLWithPath: player).deletingPathExtension().lastPathComponent
-                    Button {
-                        m.open(player)
-                    } label: {
-                        badge(player, size: 35)
-                            .overlay {
-                                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                    .strokeBorder(player == path ? accent : .clear, lineWidth: 1.4)
-                            }
-                    }.help(title).accessibilityLabel(title)
-                }
-                Spacer(minLength: 3)
-                mediaButton("backward.end.fill", tr("Предыдущий трек"), key: .previous)
-                mediaButton(
-                    active ? "pause.fill" : "play.fill", active ? tr("Пауза") : tr("Воспроизвести или приостановить"),
-                    key: .play)
-                mediaButton("forward.end.fill", tr("Следующий трек"), key: .next)
-            }
-        }.padding(.horizontal, 13).padding(.vertical, scale.pick(6, 11, 16))
-            .background {
-                ZStack {
-                    if m.fx.blur, let art {
-                        GeometryReader { g in
-                            Image(decorative: art.backdrop, scale: 1).resizable().interpolation(.high).frame(
-                                width: g.size.width, height: g.size.height
-                            )
-                            .blur(radius: 26, opaque: true).overlay(.black.opacity(0.70))
-                            .id(art.key).transition(.opacity)
-                        }
-                    }
-                    LinearGradient(
-                        colors: [Color.lilac.opacity(0.17), .white.opacity(0.06), mint.opacity(0.115)],
-                        startPoint: .topLeading, endPoint: .bottomTrailing)
-                }.clipShape(RoundedRectangle(cornerRadius: 17))
-                    .animation(change ? .easeInOut(duration: 0.3) : nil, value: artworkID)
-            }
-            .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(glint, lineWidth: 0.8))
-    }
     @ViewBuilder private var calendar: some View {
         TimelineView(.periodic(from: .now, by: 15)) { time in
             let rows = m.calendarRows(at: time.date)
@@ -328,9 +225,7 @@ struct Dashboard: View {
             }.padding(.horizontal, 9)
             HStack(spacing: 3) {
                 TextField(tr("Новая задача"), text: $m.draft).help(tr("Созвон завтра в 15:00 за 30 минут #Demo"))
-                    .focused(
-                        $focus
-                    ).textFieldStyle(.plain)
+                    .focused($focus).textFieldStyle(.plain)
                     .onTapGesture { focus = true }
                     .onSubmit { commit() }.onChange(of: focus) { _, value in m.typing = value }
                 DeadlineButton(model: m, id: m.draftID, due: m.draftDue, reminder: m.draftReminder, tint: mint) {
@@ -369,7 +264,7 @@ struct Dashboard: View {
             case .apps: if m.editing || !m.shelf.apps.isEmpty { shortcuts(key) }
             case .folders: shortcuts(key)
             case .player:
-                if m.media != nil || !m.playback.playing.isEmpty || !m.playback.output.isEmpty { music }
+                if m.media != nil || !m.playback.playing.isEmpty || !m.playback.output.isEmpty { playerWidget }
             case .limits: Limits(store: m.limits, accent: mint, size: m.board.size(key))
             case .calendar: if !m.connected || !m.agenda.isEmpty { calendar }
             case .tasks: tasks
@@ -469,7 +364,7 @@ struct Dashboard: View {
                 artwork: m.fx.artTint ? m.media?.art : nil)
         )
         .clipShape(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous).strokeBorder(glint, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous).strokeBorder(Self.glint, lineWidth: 1))
         .overlay {
             if (dropping || m.waitingForFile) && m.allowsPocketDrop {
                 ZStack {
@@ -486,7 +381,10 @@ struct Dashboard: View {
                 }.allowsHitTesting(false)
             }
         }
-        .onDrop(of: m.waitingForFile ? [] : [UTType.fileURL, .url, .plainText, .image], isTargeted: $dropping, perform: m.receive)
+        .onDrop(
+            of: m.waitingForFile ? [] : [UTType.fileURL, .url, .plainText, .image], isTargeted: $dropping,
+            perform: m.receive
+        )
         .modifier(GlassMotion(enabled: animate && m.fx.shine, strength: m.fx.glow, tint: mint, radius: m.fx.radius))
         .font(.system(size: 13)).buttonStyle(Hover()).foregroundStyle(.white)
         .environment(\.colorScheme, .dark).environment(\.locale, Localization.shared.locale)
