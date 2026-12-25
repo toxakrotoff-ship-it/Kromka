@@ -18,7 +18,9 @@ struct ToolWidget: View {
     private var busy: Bool { store.fetching.contains(section) }
     private var data: [String] {
         switch section {
-        case .git: return paths
+        case .git:
+            if let path = m.workspace.selected { return [path] }
+            return paths
         case .web: return store.endpoints.hosts
         case .devices: return store.devices.indices.map(String.init)
         default: return store.endpoints.favorites.filter(store.aliases.contains)
@@ -55,18 +57,21 @@ struct ToolWidget: View {
                 if section == .web, let date = store.sites.values.map(\.checked).max() {
                     Text(date, style: .time).font(.caption).foregroundStyle(.secondary)
                 }
-                Button {
-                    store.reload(section, paths: paths, force: true)
-                } label: {
-                    Image(systemName: busy ? "ellipsis" : "arrow.clockwise").frame(width: 23, height: 22)
-                }.help(section == .git ? tr("Обновить локальные данные Git без запроса к серверу") : tr("Обновить"))
-                    .disabled(
-                        busy)
+                if !data.isEmpty || section == .devices {
+                    Button {
+                        store.reload(section, paths: paths, force: true)
+                    } label: {
+                        Image(systemName: busy ? "ellipsis" : "arrow.clockwise").frame(width: 23, height: 22)
+                    }.help(section == .git ? tr("Обновить локальные данные Git без запроса к серверу") : tr("Обновить"))
+                        .disabled(
+                            busy)
+                }
                 if section != .devices {
                     Button {
                         config.toggle()
                     } label: {
-                        Image(systemName: "slider.horizontal.3").frame(width: 23, height: 22)
+                        Image(systemName: data.isEmpty ? "plus.circle" : "slider.horizontal.3").frame(
+                            width: 23, height: 22)
                     }.help(tr("Настроить")).popover(isPresented: $config) {
                         setup.padding(14).frame(width: section == .git ? 332 : 300).preferredColorScheme(.dark)
                     }.onChange(of: config) { _, value in
@@ -79,7 +84,7 @@ struct ToolWidget: View {
                     }.onDisappear { if config { m.modal = false } }
                 }
             }
-            if data.isEmpty {
+            if data.isEmpty && section == .devices {
                 Text(
                     busy
                         ? tr("Обновляю…")
@@ -124,10 +129,11 @@ struct ToolWidget: View {
     }
     private func repo(_ path: String) -> some View {
         let repo = store.repos[path]
-        let name = Shelf.label(path)
-        let host = store.endpoints.links[name]
+        let name = m.projectName(path)
+        let host = m.shows(.web) ? store.endpoints.links[path] : nil
         let status = host.flatMap { store.sites[$0] }
-        let ssh = m.shows(.ssh) ? store.servers[name] : nil
+        let alias = m.workspace.projects[path]?.ssh ?? Shelf.label(path)
+        let ssh = m.shows(.ssh) ? store.servers[alias] : nil
         let service: (label: String, color: Color, detail: String)? = {
             if let host {
                 let kind = host.hasPrefix("pwa:") ? "PWA" : (host.hasPrefix("api.") ? "API" : tr("Сайт"))
@@ -142,7 +148,7 @@ struct ToolWidget: View {
             if let ssh {
                 return (
                     ssh.reachable ? tr("SSH доступен") : tr("SSH · сбой"), ssh.reachable ? tint : .red,
-                    tr("Порт SSH · %@ · %@ мс", name, String(ssh.ms))
+                    tr("Порт SSH · %@ · %@ мс", alias, String(ssh.ms))
                 )
             }
             return nil
@@ -186,7 +192,7 @@ struct ToolWidget: View {
                     }
                 }
             }.font(.system(size: 12)).monospacedDigit().padding(.vertical, 3)
-        }.help(tooltip)
+        }.help(tooltip).contextMenu { Button(tr("Выбрать проект")) { m.choose(path) } }
     }
     private func site(_ host: String) -> some View {
         let state = store.sites[host]
@@ -275,7 +281,7 @@ struct ToolWidget: View {
         }.padding(.vertical, size.pick(0, 2, 4)).help(item.name)
     }
     private func addSite() {
-        let project = paths.contains(linkPath) ? Shelf.label(linkPath) : nil
+        let project = paths.contains(linkPath) ? linkPath : nil
         guard let key = store.endpoints.addSite(host, project: project) else { return }
         if section == .git { addedHost = key }
         host = ""
@@ -406,12 +412,12 @@ struct ToolWidget: View {
 
     private var projectLinks: some View {
         ForEach(paths, id: \.self) { path in
-            let name = Shelf.label(path)
+            let name = m.projectName(path)
             Picker(
                 name,
                 selection: Binding(
-                    get: { store.endpoints.links[name] ?? "" },
-                    set: { store.endpoints.links[name] = $0.isEmpty ? nil : $0 })
+                    get: { store.endpoints.links[path] ?? "" },
+                    set: { store.endpoints.links[path] = $0.isEmpty ? nil : $0 })
             ) {
                 Text(tr("Без сайта")).tag("")
                 ForEach(store.endpoints.hosts, id: \.self) { Text($0).tag($0) }

@@ -18,14 +18,29 @@ struct Endpoints: Codable, Equatable {
 @MainActor final class ToolStore: ObservableObject {
     private let defaults: UserDefaults
     let monitor: ResourceMonitor
+    @Published var history: HealthLog { didSet { defaults.writeJSON(history, forKey: "health.v1") } }
     @Published var notifyWeb: Bool { didSet { defaults.set(notifyWeb, forKey: "notify.web") } }
     @Published var notifySSH: Bool { didSet { defaults.set(notifySSH, forKey: "notify.ssh") } }
+    func migrateLinks(folders: [String]) {
+        var mapped = endpoints.links
+        for (key, host) in endpoints.links where !key.hasPrefix("/") {
+            let options = folders.filter { Shelf.label($0) == key }
+            if options.count == 1, let path = options.first, mapped[path] == nil {
+                mapped[path] = host
+                mapped.removeValue(forKey: key)
+            }
+        }
+        if mapped != endpoints.links { endpoints.links = mapped }
+    }
     func invalidateNetworkChecks() {
         webDate = .distantPast
         serverDate = .distantPast
     }
     @Published var endpoints: Endpoints {
         didSet {
+            if oldValue.hosts != endpoints.hosts || oldValue.favorites != endpoints.favorites {
+                history.retain(Set(endpoints.hosts.map { "web:" + $0 } + endpoints.favorites.map { "ssh:" + $0 }))
+            }
             defaults.writeJSON(endpoints, forKey: "endpoints.v1")
             if oldValue.favorites != endpoints.favorites || oldValue.sshMonitor != endpoints.sshMonitor {
                 serverDate = .distantPast
@@ -48,6 +63,7 @@ struct Endpoints: Codable, Equatable {
     var problem: Bool { sites.values.contains { !$0.up || ($0.days ?? 99) <= 7 } }
     init(defaults: UserDefaults) {
         self.defaults = defaults
+        history = defaults.readJSON(HealthLog.self, forKey: "health.v1") ?? HealthLog()
         monitor = ResourceMonitor(defaults)
         notifyWeb = defaults.object(forKey: "notify.web") as? Bool ?? true
         notifySSH = defaults.object(forKey: "notify.ssh") as? Bool ?? true

@@ -9,8 +9,8 @@
 <key>CFBundleExecutable</key><string>Kromka</string>
 <key>CFBundleIconFile</key><string>Kromka.icns</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>19</string>
-<key>CFBundleShortVersionString</key><string>2.2.1</string>
+<key>CFBundleVersion</key><string>20</string>
+<key>CFBundleShortVersionString</key><string>3.0.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>SUFeedURL</key><string>https://github.com/toxakrotoff-ship-it/Kromka/releases/latest/download/appcast.xml</string>
 <key>SUPublicEDKey</key><string>mDbe6PHAc1Lu9fdMzG1z7c/icMfezV+yI773u+1JIiU=</string>

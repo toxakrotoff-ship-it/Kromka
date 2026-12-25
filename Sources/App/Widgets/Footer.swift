@@ -78,8 +78,8 @@ struct Footer: View {
         let cpu = s.cpu.map { Double($0) / 100 }
         let ram = s.ram.map { $0 * 1_073_741_824 / Double(ProcessInfo.processInfo.physicalMemory) }
         let a = tone(cpu, mint)
-        let b = tone(ram, Color.lilac)
-        let c = tone(s.availableRatio.map { 1 - $0 }, Hue.sky.color)
+        let b = tone(ram, mint)
+        let c = tone(s.availableRatio.map { 1 - $0 }, mint)
         let history = s.history.readings
         let cpuPeak = history.map(\.cpu).max().map { String(Int($0)) + "%" } ?? "…"
         let ramPeak =

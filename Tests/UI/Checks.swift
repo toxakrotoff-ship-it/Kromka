@@ -29,6 +29,15 @@ extension App {
     }
 
     func runChecks() {
+        if ProcessInfo.processInfo.environment["QA_POCKET_LATENCY"] == "1" {
+            measurePocketDrop()
+            return
+        }
+        verifyPocketEdge()
+        if ProcessInfo.processInfo.environment["QA_EDGE_ONLY"] == "1" {
+            verifyNewViews()
+            return
+        }
         verifyGuideMenu()
         model.language = .ru
         let selection = statusMenu().item(withTitle: "Язык")!.submenu!
@@ -70,6 +79,10 @@ extension App {
         let restored = ToolStore(defaults: data)
         precondition(restored.endpoints.hosts == ["example.org", "example.net/status"])
         precondition(restored.endpoints.links == ["Demo": "example.org"])
+        restored.migrateLinks(folders: ["/a/Demo", "/b/Demo"])
+        precondition(restored.endpoints.links["Demo"] == "example.org")
+        restored.migrateLinks(folders: ["/a/Demo"])
+        precondition(restored.endpoints.links == ["/a/Demo": "example.org"])
         print("PASS project site linking, validation, duplicates, persistence and English labels")
     }
 
@@ -98,6 +111,10 @@ extension App {
         simulate(650, up: false)
         simulate(675, up: false)
         precondition(store.monitor.captured.count == 2)
+        precondition(store.history.events.count == 3 && store.history.events[1].since == start.addingTimeInterval(21))
+        precondition(store.monitor.confirmed("ssh:test"))
+        store.endpoints.favorites = []
+        precondition(store.history.events.isEmpty)
         print("PASS resource monitoring through ToolStore, notification payloads and mute")
     }
 
@@ -159,7 +176,7 @@ extension App {
             let overflow = (scroll.documentView?.bounds.height ?? 0) - scroll.contentView.bounds.height
             precondition(overflow <= 1 || panel.frame.height >= screen.visibleFrame.height - 21)
             if overflow > 1 { scroll.documentView?.scroll(.init(x: 0, y: overflow)) }
-            let inputY = scroll.convert(scroll.bounds, to: nil).minY + max(0, -overflow) + 21
+            let inputY = scroll.convert(scroll.bounds, to: nil).minY + max(0, -overflow) + 28
             for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
                 let click = NSEvent.mouseEvent(
                     with: type, location: .init(x: 85, y: inputY),
@@ -167,7 +184,7 @@ extension App {
                     windowNumber: panel.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)!
                 NSApp.postEvent(click, atStart: false)
             }
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
                 testInput()
             }
         }
@@ -189,14 +206,14 @@ extension App {
             model.shelf.addTask("Согласовать план", due: Deadline(Date().addingTimeInterval(-7200), timed: true))
             model.shelf.addTask("Созвон с командой", due: Deadline(Date().addingTimeInterval(86400), timed: true))
             model.shelf.addTask("Сверить смету", due: Deadline(Date(), timed: false))
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) { [self] in
                 capture("tasks")
                 let scroll = findScroll(panel.contentView!)!
                 let y =
                     scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height
-                    - scroll.documentView!.frame.height + 18
+                    - scroll.documentView!.frame.height + 24
                 clickHeader(x: 330, fromTop: panel.frame.height - y)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [self] in
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { [self] in
                     verifyDeadline()
                 }
             }
@@ -208,7 +225,7 @@ extension App {
             let window = NSApp.windows.first(where: { $0.isVisible && $0 != panel && $0.frame.height > 250 }),
             let view = window.contentView
         else {
-            print("FAIL opening deadline")
+            print("FAIL opening deadline", model.scheduling != nil, model.busy, panel.frame)
             exit(1)
         }
         let w = view.bounds.width
@@ -271,7 +288,7 @@ extension App {
                 let scroll = findScroll(panel.contentView!)!
                 let y =
                     scroll.convert(scroll.bounds, to: nil).minY + scroll.contentView.bounds.height
-                    - scroll.documentView!.frame.height + 18
+                    - scroll.documentView!.frame.height + 24
                 clickHeader(x: 312, fromTop: panel.frame.height - y)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in verifyDeadline(remove: true) }
             }
@@ -324,7 +341,7 @@ extension App {
                 tag: "Demo", importance: .high, cycle: .daily, steps: [Subtask(title: "Проверить повестку")])
             model.board.sizes[.tasks] = .large
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [self] in
-                precondition(model.blocks == [.player, .tasks])
+                precondition(model.blocks == [.tasks] && !model.active(.player))
                 capture("mini")
                 model.board = Board()
                 panel.navigate(0)
@@ -338,6 +355,7 @@ extension App {
         model.scheduling = nil
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [self] in
             model.appearance.panel.hidden = []
+            model.expandedTasks = true
             model.shelf.tasks[0].done.toggle()
             let restored = Model(defaults: model.defaults)
             precondition(restored.shelf == model.shelf)
@@ -346,6 +364,14 @@ extension App {
                 testScroll()
             }
         }
+    }
+
+    private func findDropTarget(_ view: NSView) -> PocketFileTarget.Target? {
+        if let target = view as? PocketFileTarget.Target { return target }
+        for child in view.subviews {
+            if let target = findDropTarget(child) { return target }
+        }
+        return nil
     }
 
     private func findScroll(_ view: NSView) -> NSScrollView? {
@@ -523,6 +549,300 @@ extension App {
         dismiss()
         precondition(!panel.isVisible && !model.stream.running && model.media == nil)
         print("PASS local task storage, dismiss")
-        NSApp.terminate(nil)
+        checkTextRecognition()
+        verifyBeacon()
+        verifyNewViews()
+    }
+    private func verifyBeacon() {
+        let data = TestDefaults(suiteName: "Kromka.QA.edge." + UUID().uuidString)!
+        let sample = Model(defaults: data)
+        let time = Date()
+        sample.shelf.tasks = [Todo(title: "Test", due: .timed(time))]
+        sample.modes.screen = NSScreen.main!.displayKey
+        let beacon = EdgeBeacon()
+        beacon.update(sample, now: time)
+        let ids = beacon.panelIDs
+        precondition(ids.count == 1)
+        beacon.update(sample, now: time.addingTimeInterval(2))
+        precondition(ids == beacon.panelIDs)
+        sample.privacy = true
+        beacon.update(sample, now: time.addingTimeInterval(4))
+        precondition(beacon.panelIDs.isEmpty)
+        print("PASS selected display, beacon reuse and privacy")
+    }
+
+    private func checkTextRecognition() {
+        let image = NSImage(size: NSSize(width: 660, height: 170), flipped: false) { area in
+            NSColor.white.setFill()
+            area.fill()
+            ("KROMKA 123" as NSString).draw(
+                at: NSPoint(x: 35, y: 46),
+                withAttributes: [.font: NSFont.systemFont(ofSize: 74), .foregroundColor: NSColor.black])
+            return true
+        }
+        let content = try! Parcel.image(image.tiffRepresentation!).recognize()
+        precondition(content.contains("123"))
+        print("PASS Vision OCR on local sample")
+    }
+    private func verifyPocketEdge() {
+        let screen = NSScreen.main!
+        let board = NSPasteboard.withUniqueName()
+        defer { board.releaseGlobally() }
+        let file = URL(fileURLWithPath: CommandLine.arguments[1])
+        let second = file.deletingLastPathComponent().appendingPathComponent("sample.txt")
+        let p = NSPoint(x: screen.frame.minX + 1, y: screen.visibleFrame.maxY - 36)
+        func track(_ down: Bool, _ time: Double) -> Bool {
+            trackFile(at: p, on: screen, pressed: down, now: time, board: board)
+        }
+        model.modes.right = false
+        board.setString("file:///tmp/ordinary-text", forType: .string)
+        precondition(!track(true, 0))
+        precondition(!track(false, 0.1))
+        board.clearContents()
+        precondition(board.writeObjects([file as NSURL, second as NSURL]))
+        precondition(!track(false, 0.2))
+        precondition(!trackFile(at: p, on: nil, pressed: true, now: 0.3, board: board))
+        model.privacy = true
+        precondition(!track(true, 0.4))
+        model.privacy = false
+        precondition(track(true, 0.5))
+        precondition(panel.isVisible && model.drawer == .tray && model.waitingForFile && !model.stream.running)
+        precondition(model.tray.items.isEmpty)
+        precondition(track(false, 0.6) && track(false, 1))
+        precondition(!panel.isVisible && model.drawer == nil && model.tray.items.isEmpty)
+        precondition(!track(true, 1.1))  // No new drag generation.
+        _ = track(false, 1.2)
+        board.clearContents()
+        precondition(board.writeObjects([file as NSURL, second as NSURL]))
+        precondition(track(true, 2))
+        precondition(model.dropEdgeFiles(board))
+        precondition(Set(model.tray.items) == Set([.file(file), .file(second)]))
+        precondition(!track(false, 2.1) && !model.waitingForFile && model.drawer == .tray)
+        model.tray = Tray()
+        for n in 1..<Tray.capacity { precondition(model.tray.add(.text("Item \(n)"))) }
+        let existing = model.tray.items
+        precondition(!model.dropEdgeFiles(board) && model.tray.items == existing)
+        model.tray = Tray()
+        dismiss()
+        print("PASS file edge: off-centre, cancellation, stale drag, no monitor, privacy, multiple files")
+        board.clearContents()
+        board.setString("Pocket sample", forType: .string)
+        model.privacy = true
+        performShortcut(.paste, pasteboard: board)
+        precondition(!panel.isVisible && model.tray.items.isEmpty)
+        model.privacy = false
+        performShortcut(.pocket)
+        precondition(model.drawer == .tray && panel.isVisible)
+        performShortcut(.pocket)
+        precondition(!panel.isVisible)
+        performShortcut(.paste, pasteboard: board)
+        precondition(panel.isVisible && model.tray.items == [.text("Pocket sample")])
+        performShortcut(.search)
+        precondition(model.drawer == .search)
+        performShortcut(.panel)
+        precondition(!panel.isVisible)
+        model.tray = Tray()
+        model.updateHotkey = { action, _ in action != .search }
+        model.setShortcut(.paste, enabled: true)
+        model.setShortcut(.search, enabled: true)
+        precondition(model.activeKeys == [.paste] && model.unavailableKeys == [.search])
+        model.setShortcut(.paste, enabled: false)
+        precondition(model.activeKeys.isEmpty)
+        model.unavailableKeys.removeAll()
+        print("PASS hotkeys: independent conflicts, open, paste, search, toggle and privacy")
+    }
+
+    private func verifyNewViews() {
+        model.language = .ru
+        model.appearance.panel.hidden = [.limits, .player, .metrics]
+        model.shelf = Shelf(apps: [], folders: ["/tmp/Кромка", "/tmp/NewsRoom"])
+        model.workspace.select("/tmp/Кромка")
+        model.workspace.projects["/tmp/Кромка"] = Project(note: "Сверить отступы в мини-режиме")
+        model.shelf.addTask("Обновить скриншоты", project: model.workspace.selected)
+        model.shelf.addTask("Проверить светлую тему", project: model.workspace.selected)
+        model.shelf.addTask("Другая задача", project: "/tmp/NewsRoom")
+        precondition(model.currentTasks.count == 2)
+        model.modes.right = true
+        let screen = NSScreen.main!
+        let start = ProcessInfo.processInfo.systemUptime
+        show(on: screen, manual: false)
+        print("Warm show ms", (ProcessInfo.processInfo.systemUptime - start) * 1000)
+        precondition(panel.frame.maxX == screen.frame.maxX - 10)
+        let restored = Model(defaults: model.defaults)
+        precondition(restored.workspace == model.workspace && restored.modes.right)
+        model.tools.repos["/tmp/Кромка"] = RepoState(branch: "feature/mini", changes: 3, ahead: 1)
+        let states: [(String, () -> Void)] = [
+            ("project", {}),
+            ("pocket-click", { self.clickHeader(x: 32, fromTop: 75) }),
+            (
+                "pocket-edge",
+                {
+                    self.dismiss()
+                    let spot = NSPoint(x: screen.frame.maxX - 1, y: screen.visibleFrame.midY - 160)
+                    precondition(self.showPocketForFile(on: screen, at: spot))
+                    precondition(
+                        self.model.drawer == .tray && self.panel.frame.contains(.init(x: spot.x - 12, y: spot.y)))
+                }
+            ),
+            (
+                "edge-accepted",
+                {
+                    let board = NSPasteboard.withUniqueName()
+                    defer { board.releaseGlobally() }
+                    let url = URL(fileURLWithPath: CommandLine.arguments[1])
+                    precondition(board.writeObjects([url as NSURL]) && self.model.dropEdgeFiles(board))
+                }
+            ),
+            (
+                "meeting",
+                {
+                    self.model.agenda = [
+                        AgendaRow(
+                            time: "15:30", title: "Обсуждение релиза", start: Date().addingTimeInterval(180),
+                            end: Date().addingTimeInterval(1200), join: URL(string: "https://meet.google.com/demo"))
+                    ]
+                }
+            ),
+            (
+                "settings3",
+                {
+                    self.model.drawer = .modes
+                    self.model.artifact = URL(fileURLWithPath: CommandLine.arguments[1])
+                    self.model.artifactDate = .distantPast
+                    self.model.checkArtifact()
+                }
+            ),
+            (
+                "links",
+                {
+                    precondition(self.model.artifactChanged)
+                    self.model.artifact = nil
+                    self.model.artifactChanged = false
+                    self.model.drawer = .projects
+                }
+            ),
+            ("search", { self.model.drawer = .search }),
+            (
+                "pocket-empty",
+                {
+                    self.model.drawer = .tray
+                    self.model.pocketDraft = "Черновик"
+                    self.model.drawer = nil
+                    precondition(self.model.pocketDraft == "Черновик")
+                    self.model.pocketDraft = ""
+                    self.model.drawer = .tray
+                }
+            ),
+            (
+                "tray",
+                {
+                    let file = URL(fileURLWithPath: CommandLine.arguments[1])
+                    precondition(
+                        self.model.receive([
+                            NSItemProvider(object: "Проверить сборку" as NSString),
+                            NSItemProvider(object: file as NSURL),
+                        ]))
+                }
+            ),
+            (
+                "pocket-en",
+                {
+                    let paste = NSPasteboard.withUniqueName()
+                    defer { paste.releaseGlobally() }
+                    paste.setString("https://example.org/demo", forType: .string)
+                    self.model.pastePocket(paste)
+                    precondition(self.model.tray.items.first == .text("https://example.org/demo"))
+                    paste.clearContents()
+                    let image = try! Data(contentsOf: URL(fileURLWithPath: CommandLine.arguments[1]))
+                    paste.setData(image, forType: .png)
+                    self.model.pastePocket(paste)
+                    precondition(self.model.tray.items.first == .image(image))
+                    paste.clearContents()
+                    let file = URL(fileURLWithPath: "/tmp/Demo.pdf")
+                    paste.writeObjects([file as NSURL])
+                    self.model.pastePocket(paste)
+                    precondition(self.model.tray.items.first == .file(file))
+                    self.model.pocketDraft = "Long note with a really long line of text to test layout"
+                    precondition(self.model.addPocketNote() && self.model.pocketDraft.isEmpty)
+                    self.model.language = .en
+                    precondition(tr("Карман") == "Pocket")
+                    print("PASS pocket pasteboard text, image, file, draft and language")
+                }
+            ),
+            (
+                "audio",
+                {
+                    self.model.language = .ru
+                    self.model.drawer = .audio
+                }
+            ),
+            ("focus", { self.model.startFocus(self.model.currentTasks.first?.id) }),
+            (
+                "private",
+                {
+                    self.model.privacy = true
+                    precondition(self.model.blocks.isEmpty)
+                }
+            ),
+        ]
+        func step(_ i: Int) {
+            guard i < states.count else {
+                self.dismiss()
+                print("PASS project persistence, drawer states, focus, privacy and right edge")
+                NSApp.terminate(nil)
+                return
+            }
+            states[i].1()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                if states[i].0 == "pocket-click" {
+                    precondition(self.model.drawer == .tray && self.model.busy)
+                    self.panel.escape()
+                    precondition(self.model.drawer == nil)
+                    print("PASS Pocket entry from page bar and escape")
+                }
+                if states[i].0 == "pocket-edge" {
+                    self.capture("file-drop")
+                    print("Drop height", self.panel.frame.height, "pending", self.model.waitingForFile)
+                    fflush(stdout)
+                    precondition(self.panel.frame.height == PanelLayout.dropHeight)
+                    let view = self.panel.contentView!
+                    let target = self.findDropTarget(view)!
+                    let bounds = target.convert(target.bounds, to: view)
+                    precondition(target.registeredDraggedTypes.contains(.fileURL))
+                    print("Pocket drop bounds", bounds, view.bounds)
+                    fflush(stdout)
+                    precondition(bounds.contains(view.bounds.insetBy(dx: 1, dy: 1)))
+                }
+                if states[i].0 == "edge-accepted" {
+                    precondition(self.model.drawer == .tray && !self.model.waitingForFile)
+                    self.capture("pocket-after")
+                    print("Expanded height", self.panel.frame.height)
+                    fflush(stdout)
+                    precondition(self.panel.frame.height > 260)
+                    self.model.tray = Tray()
+                    self.dismiss()
+                    self.show(on: screen, manual: false)
+                }
+                if states[i].0 == "meeting" {
+                    precondition(self.model.calendarRows(at: Date()).isEmpty)
+                    self.model.nowEnabled = false
+                    precondition(self.model.calendarRows(at: Date()).count == 1)
+                    self.model.nowEnabled = true
+                }
+                if states[i].0 == "project", let scroll = self.findScroll(self.panel.contentView!) {
+                    let gap = scroll.contentView.bounds.height - (scroll.documentView?.bounds.height ?? 0)
+                    print("Reopen bottom gap", gap)
+                    precondition(gap < 30)
+                }
+                if states[i].0 == "tray" {
+                    precondition(self.model.tray.items.contains(.text("Проверить сборку")))
+                    precondition(self.model.tray.items.contains(.file(URL(fileURLWithPath: CommandLine.arguments[1]))))
+                    print("PASS native text and file providers")
+                }
+                self.capture(states[i].0)
+                step(i + 1)
+            }
+        }
+        step(0)
     }
 }

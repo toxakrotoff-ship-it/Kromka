@@ -47,6 +47,13 @@ struct TaskCard: View {
                         .frame(maxWidth: .infinity, minHeight: size.pick(26, 30, 34), alignment: .leading)
                 }.help(tr("Изменить · потяни для сортировки"))
                     .draggable("kromka-task:" + task.id.uuidString) { Text(task.title).lineLimit(1).padding(8) }
+                    .contextMenu {
+                        if !task.done { Button(tr("Фокус · 25 минут")) { m.startFocus(task.id) } }
+                        Button(tr("Без привязки")) { task.projectPath = "" }
+                        ForEach(m.shelf.folders, id: \.self) { path in
+                            Button(m.projectName(path)) { task.projectPath = path }
+                        }
+                    }
                     .popover(isPresented: $edit) {
                         TaskEdit(task: task, tint: tint) { value in
                             if let index = m.shelf.tasks.firstIndex(where: { $0.id == value.id }) {

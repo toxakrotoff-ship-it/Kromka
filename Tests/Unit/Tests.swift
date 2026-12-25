@@ -10,6 +10,7 @@ import Foundation
 
     static func main() throws {
         try testLocalization()
+        try testContext()
         testOutages()
         testLocalTools()
         testUsageHistory()

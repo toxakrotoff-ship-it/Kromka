@@ -15,8 +15,11 @@ struct Shelf: Codable, Equatable {
     }
 
     @discardableResult
-    mutating func addTask(_ value: String, due: Deadline? = nil, reminder: Reminder? = nil) -> Bool {
-        guard let item = QuickTask.parse(value, due: due, reminder: reminder) else { return false }
+    mutating func addTask(_ value: String, due: Deadline? = nil, reminder: Reminder? = nil, project: String? = nil)
+        -> Bool
+    {
+        guard var item = QuickTask.parse(value, due: due, reminder: reminder) else { return false }
+        item.projectPath = project
         tasks.insert(item, at: 0)
         return true
     }
@@ -29,4 +32,7 @@ struct Shelf: Codable, Equatable {
 struct AgendaRow: Equatable {
     let time: String
     let title: String
+    var start: Date?
+    var end: Date?
+    var join: URL?
 }

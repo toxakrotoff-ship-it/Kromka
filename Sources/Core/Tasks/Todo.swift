@@ -56,6 +56,8 @@ struct Todo: Codable, Identifiable, Equatable {
     var snoozedUntil: Date?
     var alertRevision: UUID?
     var extra: TaskDetails?
+    var projectPath: String?
+    var incident: String?
 
     private mutating func resetAlert() {
         snoozedUntil = nil

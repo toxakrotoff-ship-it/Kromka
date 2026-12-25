@@ -334,6 +334,19 @@ struct ClipWidget: View {
                     }
                     .help(tr("Вставить в предыдущее приложение"))
                 }.font(.system(size: 12)).contextMenu {
+                    if let text = entry.text {
+                        Button(tr("В карман")) { m.put(.text(text)) }
+                        Button(tr("Убрать лишние пробелы")) {
+                            clips.copy(
+                                Clip(text: text.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")),
+                                paste: false, model: m)
+                        }
+                        Button(tr("В верхний регистр")) {
+                            clips.copy(Clip(text: text.uppercased()), paste: false, model: m)
+                        }
+                    } else if let data = entry.png {
+                        Button(tr("В карман")) { m.put(.image(data)) }
+                    }
                     Button(tr("Удалить из истории")) { clips.change(entry, delete: true) }
                 }
             }

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PanelScroll<Items: View>: View {
     let fit: (CGFloat, CGFloat) -> Void
+    let presentation: Int
     @ViewBuilder let items: () -> Items
     @State private var bounds = CGRect.zero
     @State private var visible = false
@@ -40,6 +41,11 @@ struct PanelScroll<Items: View>: View {
             }
             .task(id: CGSize(width: bounds.height, height: viewport.size.height)) {
                 guard !Task.isCancelled else { return }
+                fit(bounds.height, viewport.size.height)
+            }
+            .task(id: presentation) {
+                // The same hosting view can be shown again with unchanged content but an estimated window height.
+                do { try await Task.sleep(for: .milliseconds(90)) } catch { return }
                 fit(bounds.height, viewport.size.height)
             }
             .task(id: motion) {

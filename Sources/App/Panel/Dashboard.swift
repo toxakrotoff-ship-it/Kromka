@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 private let faint = Color.white.opacity(0.07)
 
@@ -27,6 +28,7 @@ private let glint = LinearGradient(
 
 struct Dashboard: View {
     @ObservedObject var m: Model
+    @State private var dropping = false
     @FocusState private var focus: Bool
     @FocusState private var clockFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduce
@@ -47,6 +49,7 @@ struct Dashboard: View {
     private var header: some View {
         HStack(spacing: 6) {
             Button {
+                guard !m.privacy else { return }
                 focus = false
                 if m.settings == .clock { m.settings = nil } else { m.customize(.clock) }
             } label: {
@@ -61,7 +64,15 @@ struct Dashboard: View {
                     }
                 }
                 .help(tr("Настроить часы и оформление"))
-            if m.settings != nil {
+            if m.privacy {
+                tool("eye.slash", tr("Выйти из приватного режима")) { m.privacy = false }
+                tool("xmark", tr("Скрыть панель")) { m.hide() }
+            } else if m.modes.focus != nil && m.settings == nil && m.drawer == nil {
+                tool("xmark", tr("Скрыть панель")) { m.hide() }
+            } else if m.drawer != nil {
+                tool("chevron.backward", tr("Вернуться")) { m.drawer = nil }
+                tool("xmark", tr("Скрыть панель")) { m.hide() }
+            } else if m.settings != nil {
                 Button {
                     m.settings = nil
                 } label: {
@@ -82,6 +93,7 @@ struct Dashboard: View {
                         m.refreshBoard()
                     }
                 }.foregroundStyle(m.editing ? mint : Color.white)
+                if !m.editing { ActionMenu(m: m) }
                 tool("xmark", tr("Скрыть панель")) { m.hide() }.foregroundStyle(.secondary)
             }
         }
@@ -116,7 +128,10 @@ struct Dashboard: View {
             }
             if key == .folders {
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 6) {
-                    ForEach(m.shelf.folders, id: \.self) { path in
+                    ForEach(
+                        m.shelf.folders.prefix(
+                            m.editing ? m.shelf.folders.count : m.board.size(.folders).pick(2, 4, 8)), id: \.self
+                    ) { path in
                         Button {
                             if m.editing {
                                 m.shelf.folders.removeAll { $0 == path }
@@ -135,6 +150,10 @@ struct Dashboard: View {
                                     RoundedRectangle(cornerRadius: 10).strokeBorder(
                                         .white.opacity(0.10), lineWidth: 0.6))
                         }.help(m.editing ? tr("Убрать ярлык") : path + tr("\n⌥ + клик открывает в Cursor"))
+                            .contextMenu { Button(tr("Выбрать проект")) { m.choose(path) } }
+                    }
+                    if !m.editing && m.shelf.folders.count > m.board.size(.folders).pick(2, 4, 8) {
+                        Button(tr("Все проекты")) { m.drawer = .projects }.foregroundStyle(mint)
                     }
                     if m.editing || m.shelf.folders.isEmpty {
                         Button {
@@ -177,7 +196,7 @@ struct Dashboard: View {
         let details = [name, info?.artist, name == nil && info == nil ? nil : status].compactMap { $0 }.filter {
             !$0.isEmpty
         }.joined(separator: "  ·  ")
-        let accent = active ? mint : Color.lilac
+        let accent = active ? mint : mint.opacity(0.75)
         let art = info?.art
         let change = animate && m.fx.dissolve
         let artworkID = art?.key ?? 0
@@ -254,33 +273,40 @@ struct Dashboard: View {
             }
             .overlay(RoundedRectangle(cornerRadius: 17).strokeBorder(glint, lineWidth: 0.8))
     }
-    private var calendar: some View {
+    @ViewBuilder private var calendar: some View {
+        TimelineView(.periodic(from: .now, by: 15)) { time in
+            let rows = m.calendarRows(at: time.date)
+            if !m.connected || !rows.isEmpty { calendarList(rows) }
+        }
+    }
+    private func calendarList(_ rows: [AgendaRow]) -> some View {
         Button {
             m.calendarTapped()
         } label: {
             VStack(alignment: .leading, spacing: 6) {
                 HStack(spacing: 8) {
-                    Image(systemName: "calendar").foregroundStyle(Color.lilac)
+                    Image(systemName: "calendar").foregroundStyle(mint)
                     Text(tr(m.calendarLabel)).font(.system(size: 14, weight: .semibold))
                     Spacer()
                     Image(systemName: "arrow.up.right").foregroundStyle(.white.opacity(0.58)).font(.caption)
                 }.frame(height: 20)
-                if m.connected && m.agenda.isEmpty { Text(tr("На сегодня всё")).foregroundStyle(.secondary) }
-                ForEach(m.agenda.indices.prefix(m.board.size(.calendar).pick(1, 3, 6)), id: \.self) { i in
-                    let event = m.agenda[i]
+                ForEach(rows.indices.prefix(m.board.size(.calendar).pick(1, 3, 6)), id: \.self) { i in
+                    let event = rows[i]
                     HStack(spacing: 8) {
                         Text(event.time).font(.system(size: 12, weight: .medium)).monospacedDigit()
-                            .foregroundStyle(Color.lilac).frame(
-                                width: m.agenda.contains(where: { $0.time.count > 5 }) ? 62 : 42, alignment: .leading)
+                            .foregroundStyle(mint).frame(
+                                width: rows.contains(where: { $0.time.count > 5 }) ? 62 : 42, alignment: .leading)
                         Text(event.title).font(.system(size: 13)).foregroundStyle(.white.opacity(0.91))
                             .lineLimit(1).truncationMode(.tail)
                     }.frame(height: m.board.size(.calendar).pick(16, 19, 26)).help(event.time + "  " + event.title)
                 }
-            }.padding(.horizontal, 8).padding(.vertical, 5)
+            }.panelCard()
         }
     }
     private func commit() {
-        guard m.shelf.addTask(m.draft, due: m.draftDue, reminder: m.draftReminder) else { return }
+        guard m.shelf.addTask(m.draft, due: m.draftDue, reminder: m.draftReminder, project: m.workspace.selected) else {
+            return
+        }
         m.draftReminder = nil
         m.draftDue = nil
         m.draft = ""
@@ -291,7 +317,7 @@ struct Dashboard: View {
             HStack {
                 Image(systemName: "checklist").foregroundStyle(mint)
                 Text(tr("Задачи")).font(.system(size: 14, weight: .semibold))
-                let count = m.shelf.tasks.filter { !$0.done }.count
+                let count = m.currentTasks.filter { !$0.done }.count
                 if count > 0 {
                     Text(String(count)).font(.system(size: 11, weight: .semibold)).monospacedDigit()
                         .foregroundStyle(mint).padding(.horizontal, 6).padding(.vertical, 2)
@@ -315,10 +341,21 @@ struct Dashboard: View {
                 .background(faint, in: RoundedRectangle(cornerRadius: 10))
                 .overlay(
                     RoundedRectangle(cornerRadius: 10).strokeBorder(focus ? mint.opacity(0.7) : .white.opacity(0.08)))
+            let tasks = m.currentTasks
+            let countLimit = m.board.mini ? 2 : m.board.size(.tasks).pick(3, 5, 10)
+            let visible = Set(tasks.prefix(m.expandedTasks ? tasks.count : countLimit).map(\.id))
             ForEach($m.shelf.tasks) { $task in
-                TaskCard(m: m, task: $task, size: m.board.size(.tasks), tint: mint, animate: animate).id(task.id)
+                if visible.contains(task.id) || task.id == m.highlightedTask {
+                    TaskCard(m: m, task: $task, size: m.board.size(.tasks), tint: mint, animate: animate).id(task.id)
+                }
             }
-        }
+            if tasks.count > countLimit {
+                Button(m.expandedTasks ? tr("Свернуть список") : tr("Ещё %@", String(tasks.count - countLimit))) {
+                    m.expandedTasks.toggle()
+                }.font(.caption).foregroundStyle(mint)
+            }
+        }.padding(.vertical, 6).background(.white.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+            .onChange(of: m.workspace.selected) { m.expandedTasks = false }
     }
     private var metrics: some View {
         Footer(metrics: m.metrics, mint: mint, fx: m.fx, live: animate, size: m.board.size(.metrics)) {
@@ -329,10 +366,12 @@ struct Dashboard: View {
     @ViewBuilder private func widget(_ key: SectionID) -> some View {
         WidgetFrame(m: m, section: key, tint: mint) {
             switch key {
-            case .apps, .folders: shortcuts(key)
-            case .player: music
+            case .apps: if m.editing || !m.shelf.apps.isEmpty { shortcuts(key) }
+            case .folders: shortcuts(key)
+            case .player:
+                if m.media != nil || !m.playback.playing.isEmpty || !m.playback.output.isEmpty { music }
             case .limits: Limits(store: m.limits, accent: mint, size: m.board.size(key))
-            case .calendar: calendar
+            case .calendar: if !m.connected || !m.agenda.isEmpty { calendar }
             case .tasks: tasks
             case .metrics: metrics
             case .clipboard: ClipWidget(m: m, clips: m.clips, size: m.board.size(key), tint: mint)
@@ -345,19 +384,26 @@ struct Dashboard: View {
     private var pageContent: some View {
         let items = m.blocks.filter { !($0 == .metrics && m.fixedFooter) }
         return VStack(spacing: m.fx.gap) {
-            ForEach(items, id: \.self) { section in widget(section) }
+            if m.visible && !m.editing && (m.workspace.selected != nil || m.nowEnabled) {
+                NowCard(m: m, tools: m.tools, limits: m.limits, tint: mint)
+            }
+            ForEach(items, id: \.self) { section in
+                if m.editing || section != .folders || (m.workspace.selected == nil && !m.shelf.folders.isEmpty) {
+                    widget(section)
+                }
+            }
             if items.isEmpty { Color.clear.frame(height: 1) }
         }.padding(.vertical, 3)
     }
-    var body: some View {
+    private var panelContents: some View {
         VStack(spacing: 9) {
             header
-            if m.settings == nil && !m.editing && !m.blocks.isEmpty
-                || (m.settings == nil && !m.editing && !m.board.page(1 - m.page).filter(m.shows).isEmpty)
+            if !m.privacy && m.modes.focus == nil && m.drawer == nil && m.settings == nil && !m.editing
+                && (m.board.mini || !m.blocks.isEmpty || !m.board.page(1 - m.page).filter(m.shows).isEmpty)
             {
                 PageBar(m: m, tint: mint)
             }
-            if m.accessNotice && m.settings == nil {
+            if !m.privacy && m.accessNotice && m.settings == nil {
                 Button {
                     Model.accessibilitySettings()
                 } label: {
@@ -365,7 +411,7 @@ struct Dashboard: View {
                         .orange)
                 }
             }
-            if !m.message.isEmpty && m.settings == nil {
+            if !m.privacy && !m.message.isEmpty && m.settings == nil {
                 Button {
                     m.message = ""
                 } label: {
@@ -373,13 +419,19 @@ struct Dashboard: View {
                 }
             }
             ScrollViewReader { proxy in
-                PanelScroll(fit: m.fit) {
-                    if let tab = m.settings {
+                PanelScroll(fit: m.fit, presentation: m.presentation) {
+                    if m.privacy {
+                        Label(tr("Приватный режим"), systemImage: "eye.slash").font(.caption).padding(6)
+                    } else if let tab = m.settings {
                         StyleEditor(
                             language: $m.language, look: $m.appearance, board: $m.board, fx: $m.fx, live: m.visible,
                             metrics: m.metrics,
                             tab: tab
                         ) { m.settings = $0 }
+                    } else if let drawer = m.drawer {
+                        DrawerView(m: m, drawer: drawer).id(drawer)
+                    } else if m.modes.focus != nil {
+                        FocusView(m: m)
                     } else {
                         pageContent.id(m.board.mini && m.highlightedResource == nil ? 2 : m.page)
                     }
@@ -395,9 +447,22 @@ struct Dashboard: View {
                         proxy.scrollTo(id, anchor: .center)
                     }
             }
-            if m.settings == nil && m.fixedFooter { widget(.metrics) }
+            if !m.privacy && m.modes.focus == nil && m.drawer == nil && m.settings == nil && m.fixedFooter {
+                widget(.metrics)
+            }
         }
-        .padding(16).frame(width: PanelLayout.width)
+    }
+
+    var body: some View {
+        ZStack {
+            if m.waitingForFile {
+                PocketFileTarget(model: m).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                panelContents.padding(16)
+            }
+        }
+        .frame(width: PanelLayout.width)
+        .contentShape(Rectangle())
         .background(
             Surface(
                 style: m.appearance.panel, fx: m.fx, board: m.board, hour: m.hour,
@@ -405,6 +470,23 @@ struct Dashboard: View {
         )
         .clipShape(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: m.fx.radius, style: .continuous).strokeBorder(glint, lineWidth: 1))
+        .overlay {
+            if (dropping || m.waitingForFile) && m.allowsPocketDrop {
+                ZStack {
+                    if !m.waitingForFile {
+                        RoundedRectangle(cornerRadius: m.fx.radius).fill(.black.opacity(0.84))
+                    }
+                    RoundedRectangle(cornerRadius: max(6, m.fx.radius - 7))
+                        .strokeBorder(mint, style: StrokeStyle(lineWidth: 1.5, dash: [6, 5])).padding(7)
+                    VStack(spacing: 8) {
+                        Image(systemName: "tray.and.arrow.down.fill").font(.system(size: 30)).foregroundStyle(mint)
+                        Text(tr("Карман")).font(.system(size: 16, weight: .semibold))
+                        Text(tr("Отпусти здесь")).font(.system(size: 12)).foregroundStyle(.secondary)
+                    }
+                }.allowsHitTesting(false)
+            }
+        }
+        .onDrop(of: m.waitingForFile ? [] : [UTType.fileURL, .url, .plainText, .image], isTargeted: $dropping, perform: m.receive)
         .modifier(GlassMotion(enabled: animate && m.fx.shine, strength: m.fx.glow, tint: mint, radius: m.fx.radius))
         .font(.system(size: 13)).buttonStyle(Hover()).foregroundStyle(.white)
         .environment(\.colorScheme, .dark).environment(\.locale, Localization.shared.locale)

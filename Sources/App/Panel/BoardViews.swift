@@ -1,9 +1,16 @@
 import SwiftUI
 
 extension Model {
+    var preferredScreen: NSScreen? {
+        guard let key = modes.screen else { return nil }
+        return NSScreen.screens.first { $0.displayKey == key }
+    }
     var blocks: [SectionID] {
+        if privacy || modes.focus != nil { return [] }
         if editing { return [.apps, .folders] }
-        if board.mini && highlightedResource == nil { return [.player, .tasks] }
+        if board.mini && highlightedResource == nil {
+            return [SectionID.player, .tasks].filter { shows($0) || ($0 == .tasks && highlightedTask != nil) }
+        }
         return board.page(page).filter {
             shows($0) || $0 == highlightedResource || ($0 == .tasks && highlightedTask != nil)
         }
@@ -15,14 +22,18 @@ extension Model {
     func active(_ key: SectionID) -> Bool { blocks.contains(key) && !folded(key) }
     var fixedFooter: Bool { blocks.last == .metrics && !folded(.metrics) }
     func switchPage(_ to: Int) {
-        guard settings == nil && !editing && !modal && scheduling == nil else { return }
+        guard !privacy, modes.focus == nil, drawer == nil && settings == nil && !editing && !modal && scheduling == nil
+        else { return }
         highlightedResource = nil
         typing = false
         if board.mini { board.mini = false }
         page = min(1, max(0, to))
     }
     func refreshBoard() {
-        guard visible && settings == nil else { return }
+        guard visible && drawer == nil && settings == nil else { return }
+        if workspace.selected != nil && shows(.git) && !privacy && modes.focus == nil {
+            tools.reload(.git, paths: shelf.folders)
+        }
         if active(.player) {
             startMedia()
             updatePlayback()
@@ -38,7 +49,10 @@ extension Model {
         #if !QA
             tools.monitor.tick(tools, web: shows(.web), ssh: shows(.ssh))
         #endif
-        if visible && settings == nil {
+        if visible && drawer == nil && settings == nil {
+            if workspace.selected != nil && shows(.git) && !privacy && modes.focus == nil {
+                tools.reload(.git, paths: shelf.folders)
+            }
             for key in [SectionID.git, .devices, .web] where active(key) { tools.reload(key, paths: shelf.folders) }
         }
     }
@@ -49,6 +63,15 @@ struct PageBar: View {
     let tint: Color
     var body: some View {
         HStack(spacing: 4) {
+            Button {
+                m.drawer = .tray
+            } label: {
+                Image(systemName: m.tray.items.isEmpty ? "tray" : "tray.full.fill")
+                    .font(.system(size: 14, weight: .medium))
+                    .frame(width: 28, height: 25)
+            }
+            .help(tr("Карман")).accessibilityLabel(tr("Карман"))
+            .accessibilityValue(String(m.tray.items.count))
             if m.board.mini && m.highlightedResource == nil {
                 Button {
                     m.board.mini = false
@@ -233,13 +256,16 @@ struct WidgetFrame<Content: View>: View {
 @MainActor final class EdgeBeacon {
     private var windows = [NSPanel]()
     private var last: NSColor?
+    #if QA
+        var panelIDs: [ObjectIdentifier] { windows.map(ObjectIdentifier.init) }
+    #endif
     func clear() {
         for window in windows { window.orderOut(nil) }
         windows.removeAll()
         last = nil
     }
     func update(_ model: Model, now: Date) {
-        guard !model.visible, model.board.edge else {
+        guard !model.privacy, !model.visible, model.board.edge else {
             clear()
             return
         }
@@ -258,11 +284,16 @@ struct WidgetFrame<Content: View>: View {
             return
         }
         let color = web ? NSColor.systemOrange : NSColor(model.appearance.panel.accent.color)
-        guard color != last || NSScreen.screens.count != windows.count else { return }
+        let screens = model.preferredScreen.map { [$0] } ?? NSScreen.screens
+        let frames = screens.map { screen in
+            NSRect(
+                x: model.modes.right ? screen.frame.maxX - 11 : screen.frame.minX, y: screen.frame.midY - 42, width: 11,
+                height: 84)
+        }
+        guard color != last || frames != windows.map(\.frame) else { return }
         clear()
         last = color
-        for screen in NSScreen.screens {
-            let rect = NSRect(x: screen.frame.minX, y: screen.frame.midY - 42, width: 11, height: 84)
+        for rect in frames {
             let glow = NSPanel(
                 contentRect: rect, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
             glow.backgroundColor = .clear
@@ -275,7 +306,7 @@ struct WidgetFrame<Content: View>: View {
             glow.contentView = NSHostingView(
                 rootView: Capsule().fill(Color(nsColor: color)).frame(width: 3, height: 66)
                     .shadow(color: Color(nsColor: color).opacity(0.90), radius: 4).frame(
-                        width: 11, height: 84, alignment: .leading))
+                        width: 11, height: 84, alignment: model.modes.right ? .trailing : .leading))
             glow.orderFrontRegardless()
             windows.append(glow)
         }

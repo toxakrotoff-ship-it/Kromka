@@ -7,12 +7,17 @@ struct EdgeTrigger {
     private var away: TimeInterval?
     private var blocked = false
 
-    static func inZone(_ point: CGPoint, screen: CGRect) -> Bool {
-        screen.contains(point) && point.x < screen.minX + 4 && abs(point.y - screen.midY) <= min(110, screen.height / 5)
+    static func fileStrip(screen: CGRect, visible: CGRect, right: Bool) -> CGRect {
+        CGRect(x: right ? screen.maxX - 10 : screen.minX, y: visible.minY, width: 10, height: visible.height)
     }
 
-    mutating func opens(_ point: CGPoint, on frame: CGRect?, now: TimeInterval) -> Bool {
-        guard let frame, Self.inZone(point, screen: frame) else {
+    static func inZone(_ point: CGPoint, screen: CGRect, right: Bool = false) -> Bool {
+        screen.contains(point) && (right ? point.x >= screen.maxX - 4 : point.x < screen.minX + 4)
+            && abs(point.y - screen.midY) <= min(110, screen.height / 5)
+    }
+
+    mutating func opens(_ point: CGPoint, on frame: CGRect?, now: TimeInterval, right: Bool = false) -> Bool {
+        guard let frame, Self.inZone(point, screen: frame, right: right) else {
             self = Self()
             return false
         }
@@ -41,6 +46,7 @@ struct EdgeTrigger {
 
 struct PanelLayout {
     static let width: CGFloat = 362
+    static let dropHeight: CGFloat = 144
 
     static func height(screen: CGFloat, events: Int, tasks: Int) -> CGFloat {
         let rows = CGFloat(min(events, 3)) * 25 + CGFloat(min(tasks, 2)) * 36

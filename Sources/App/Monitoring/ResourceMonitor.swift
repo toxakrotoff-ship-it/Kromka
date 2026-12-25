@@ -7,6 +7,8 @@ import UserNotifications
     private static let key = "outages.announced.v1"
     private let defaults: UserDefaults
     private var tracker = OutageTracker()
+    private var journal = OutageTracker()
+    func confirmed(_ id: String) -> Bool { online && journal.announced.contains(id) }
     private let network = NWPathMonitor()
     #if QA
         private(set) var captured: [UNNotificationRequest] = []
@@ -22,6 +24,7 @@ import UserNotifications
 
     init(_ defaults: UserDefaults) {
         self.defaults = defaults
+        journal.announced = Set(defaults.readJSON(HealthLog.self, forKey: "health.v1")?.active.keys.map { $0 } ?? [])
         tracker.announced = Set(defaults.stringArray(forKey: Self.key) ?? [])
     }
     func start(_ store: ToolStore) {
@@ -37,6 +40,7 @@ import UserNotifications
                 self.initialized = true
                 self.online = ok
                 self.tracker.discardSamples()
+                self.journal.discardSamples()
                 self.validSince = Date()
                 if ok { store.invalidateNetworkChecks() }
             }
@@ -47,25 +51,34 @@ import UserNotifications
 
     func tick(_ store: ToolStore, web: Bool, ssh: Bool, now: Date = Date()) {
         guard !posting else { return }
-        let hosts = web && store.notifyWeb && store.endpoints.monitor ? store.endpoints.hosts : []
+        let hosts = web && store.endpoints.monitor ? store.endpoints.hosts : []
         let aliases =
-            ssh && store.notifySSH && store.endpoints.sshMonitor
+            ssh && store.endpoints.sshMonitor
             ? store.endpoints.favorites.filter(store.aliases.contains) : []
         let previous = tracker.announced
-        tracker.keep(Set(hosts.map { "web:" + $0 } + aliases.map { "ssh:" + $0 }))
+        let watched = hosts.map { "web:" + $0 }
+        let ports = aliases.map { "ssh:" + $0 }
+        journal.keep(Set(store.endpoints.hosts.map { "web:" + $0 } + store.endpoints.favorites.map { "ssh:" + $0 }))
+        tracker.keep(Set((store.notifyWeb ? watched : []) + (store.notifySSH ? ports : [])))
         if tracker.announced != previous { save() }
         guard online, !store.fetching.contains(.web), !store.fetching.contains(.ssh) else { return }
         for host in hosts {
             if let status = store.sites[host], status.checked >= validSince {
-                tracker.observe(.web(host, status), now: now)
+                journal.observe(.web(host, status), now: now)
+                if store.notifyWeb { tracker.observe(.web(host, status), now: now) }
             }
         }
         for alias in aliases {
             if let state = store.servers[alias], state.checked >= validSince {
-                tracker.observe(.ssh(alias, state), now: now)
+                journal.observe(.ssh(alias, state), now: now)
+                if store.notifySSH { tracker.observe(.ssh(alias, state), now: now) }
             }
         }
-        let due = tracker.pending.filter { $0.value <= now }
+        for notice in journal.notices {
+            store.history.record(notice, at: now)
+            journal.accepted(notice)
+        }
+        let due = tracker.pending.merging(journal.pending, uniquingKeysWith: min).filter { $0.value <= now }
         let webRetry = hosts.filter { due["web:" + $0] != nil }
         let sshRetry = aliases.filter { store.servers[$0] != nil && due["ssh:" + $0] != nil }
         if !webRetry.isEmpty { store.reload(.web, force: true, recheck: webRetry) }

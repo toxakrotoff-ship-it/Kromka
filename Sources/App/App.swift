@@ -60,10 +60,28 @@ final class ShelfView: NSHostingView<Dashboard> {
     #endif
     private var item: NSStatusItem?
     var openGuideURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    private let shortcut = PanelShortcut()
     private var trigger = EdgeTrigger()
+    private let fileEdge = PocketEdge()
+    private let dragBoard = NSPasteboard(name: .drag)
+    private var lastDrag = 0
+    private var trackingPress = false
+    private var releaseAt: TimeInterval?
     private let beacon = EdgeBeacon()
     private var timer: Timer?
     private var idleMonitor: Any?
+    private var trackingMenus = Set<ObjectIdentifier>()
+
+    @objc private func menuTracking(_ notification: Notification) {
+        guard let menu = notification.object as? NSMenu else { return }
+        let key = ObjectIdentifier(menu)
+        if notification.name == NSMenu.didBeginTrackingNotification {
+            trackingMenus.insert(key)
+        } else {
+            trackingMenus.remove(key)
+        }
+    }
+
     private var previousPoint = CGPoint.zero
     private var stationarySince: TimeInterval = 0
     private var lastPlayback: TimeInterval = 0
@@ -78,6 +96,10 @@ final class ShelfView: NSHostingView<Dashboard> {
         backing: .buffered, defer: false)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // A pop-up menu can extend beyond the panel, past its normal auto-hide boundary.
+        for name in [NSMenu.didBeginTrackingNotification, NSMenu.didEndTrackingNotification] {
+            NotificationCenter.default.addObserver(self, selector: #selector(menuTracking(_:)), name: name, object: nil)
+        }
         panel.isOpaque = false
         panel.backgroundColor = .clear
         panel.hasShadow = true
@@ -87,6 +109,11 @@ final class ShelfView: NSHostingView<Dashboard> {
         panel.isFloatingPanel = true
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
+        lastDrag = dragBoard.changeCount
+        fileEdge.entered = { [weak self] screen, point in
+            self?.showPocketForFile(on: screen, at: point) ?? false
+        }
+        fileEdge.dropped = { [weak self] board in self?.model.dropEdgeFiles(board) ?? false }
         model.hide = { [weak self] in self?.dismiss() }
         panel.navigate = { [weak self] to in
             guard let self, !self.model.board.mini && self.model.page != to else { return }
@@ -94,7 +121,9 @@ final class ShelfView: NSHostingView<Dashboard> {
         }
         panel.escape = { [weak self] in
             guard let self else { return }
-            if self.model.scheduling != nil {
+            if self.model.drawer != nil {
+                self.model.drawer = nil
+            } else if self.model.scheduling != nil {
                 self.model.scheduling = nil
             } else if self.model.settings != nil {
                 self.model.settings = nil
@@ -110,9 +139,12 @@ final class ShelfView: NSHostingView<Dashboard> {
         #if QA
             runChecks()
         #else
+            shortcut.action = { [weak self] command in self?.performShortcut(command) }
+            model.installShortcuts(shortcut)
             model.tools.monitor.start(model.tools)
             model.alerts.revealResource = { [weak self] section in
                 guard let self else { return }
+                self.model.drawer = nil
                 self.model.settings = nil
                 self.model.editing = false
                 self.model.highlightedTask = nil
@@ -121,7 +153,7 @@ final class ShelfView: NSHostingView<Dashboard> {
                 self.reveal()
                 self.grace = ProcessInfo.processInfo.systemUptime + 5
             }
-            model.clips.start(model.shows(.clipboard))
+            model.clips.start(!model.privacy && model.shows(.clipboard))
             model.backgroundRefresh()
             model.alerts.revealTask = { [weak self] id in self?.openReminder(id) }
             model.alerts.applyAction = { [weak self] action, request in
@@ -166,9 +198,9 @@ final class ShelfView: NSHostingView<Dashboard> {
             item?.button?.image = NSImage(systemSymbolName: "sidebar.left", accessibilityDescription: tr("Кромка"))
         }
         item?.button?.setAccessibilityLabel(tr("Кромка"))
-        item?.button?.toolTip = tr("Кромка • середина левого края")
+        item?.button?.toolTip = tr("Кромка")
         let menu = NSMenu()
-        menu.addItem(withTitle: tr("Показать у левого края"), action: #selector(reveal), keyEquivalent: "").target =
+        menu.addItem(withTitle: tr("Показать панель"), action: #selector(reveal), keyEquivalent: "").target =
             self
         menu.addItem(withTitle: tr("Мини-режим"), action: #selector(toggleMini), keyEquivalent: "m").target = self
         menu.addItem(withTitle: tr("Оформление…"), action: #selector(customize), keyEquivalent: ",").target = self
@@ -218,6 +250,7 @@ final class ShelfView: NSHostingView<Dashboard> {
 
     @objc private func sampleUsage() {
         model.sample()
+        model.checkArtifact()
         let hour = Calendar.current.component(.hour, from: Date())
         if hour != model.hour { model.hour = hour }
         model.backgroundRefresh()
@@ -245,7 +278,8 @@ final class ShelfView: NSHostingView<Dashboard> {
 
     private func waitForMovement() {
         guard idleMonitor == nil else { return }
-        idleMonitor = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved) { [weak self] _ in
+        idleMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved, .leftMouseDown, .leftMouseDragged]) {
+            [weak self] _ in
             self?.watchMovement()
         }
         if idleMonitor != nil {
@@ -264,6 +298,7 @@ final class ShelfView: NSHostingView<Dashboard> {
     }
 
     private func openReminder(_ id: UUID) {
+        model.drawer = nil
         model.highlightedResource = nil
         model.settings = nil
         model.editing = false
@@ -285,8 +320,30 @@ final class ShelfView: NSHostingView<Dashboard> {
         reveal()
     }
 
+    func performShortcut(_ command: PanelAction, pasteboard: NSPasteboard = .general) {
+        guard !model.modal, model.scheduling == nil else { return }
+        if command == .panel {
+            if panel.isVisible { dismiss() } else { reveal() }
+            return
+        }
+        guard !model.privacy, model.modes.focus == nil, !model.editing else { return }
+        let target: Drawer = command == .search ? .search : .tray
+        if panel.isVisible && model.drawer == target && command != .paste {
+            dismiss()
+            return
+        }
+        model.settings = nil
+        model.drawer = target
+        model.message = ""
+        if command == .paste { model.pastePocket(pasteboard) }
+        if !panel.isVisible { reveal() }
+        panel.makeKey()
+    }
+
     @objc func reveal() {
-        if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main {
+        if let screen = NSScreen.screens.first(where: { $0.displayKey == model.modes.screen }) ?? NSScreen.screens
+            .first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main
+        {
             show(on: screen, manual: true)
         }
     }
@@ -297,7 +354,7 @@ final class ShelfView: NSHostingView<Dashboard> {
 
     private var resizingTo: CGFloat?
     private func fit(content: CGFloat, viewport: CGFloat) {
-        guard panel.isVisible, content > 0, viewport > 0, let screen = panel.screen else { return }
+        guard panel.isVisible, !model.waitingForFile, content > 0, viewport > 0, let screen = panel.screen else { return }
         let available = screen.visibleFrame
         var frame = panel.frame
         let target = PanelLayout.fitted(
@@ -306,7 +363,9 @@ final class ShelfView: NSHostingView<Dashboard> {
         let center = panel.isKeyWindow || model.busy ? frame.maxY - target : round(available.midY - target / 2)
         frame.origin.y = max(available.minY + 10, min(available.maxY - target - 10, center))
         frame.size.height = target
-        if model.fx.resize && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
+        // The compact file target has no room for a row. Show the list on the first layout pass.
+        let expandingDrop = model.drawer == .tray && panel.frame.height <= PanelLayout.dropHeight
+        if !expandingDrop && model.fx.resize && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion {
             resizingTo = target
             NSAnimationContext.runAnimationGroup { context in
                 context.duration = 0.17
@@ -323,7 +382,7 @@ final class ShelfView: NSHostingView<Dashboard> {
         panel.invalidateShadow()
     }
 
-    func show(on screen: NSScreen, manual: Bool) {
+    func show(on screen: NSScreen, manual: Bool, fileY: CGFloat? = nil) {
         let frame = screen.visibleFrame
         refreshReminders()
         beacon.clear()
@@ -334,25 +393,39 @@ final class ShelfView: NSHostingView<Dashboard> {
         }
         model.visible = true
         model.refreshBoard()
-        let height = PanelLayout.height(
-            screen: frame.height,
-            events: model.connected ? max(1, model.agenda.count) : 0, tasks: model.shelf.tasks.count)
-        let origin = NSPoint(x: screen.frame.minX + 10, y: round(frame.midY - height / 2))
+        let height =
+            model.drawer == .tray
+            ? min(fileY == nil ? 380 : PanelLayout.dropHeight, frame.height - 20)
+            : PanelLayout.height(
+                screen: frame.height,
+                events: model.connected ? max(1, model.agenda.count) : 0, tasks: model.shelf.tasks.count)
+        let origin = NSPoint(
+            x: model.modes.right ? screen.frame.maxX - PanelLayout.width - 10 : screen.frame.minX + 10,
+            y: max(frame.minY + 10, min(frame.maxY - height - 10, round((fileY ?? frame.midY) - height / 2))))
         let now = ProcessInfo.processInfo.systemUptime
         lastPlayback = now
         grace = now + (manual ? 2.5 : 0.15)
-        panel.setFrame(NSRect(origin: origin, size: NSSize(width: PanelLayout.width, height: height)), display: false)
+        let initial = NSRect(origin: origin, size: NSSize(width: PanelLayout.width, height: height))
+        if fileY != nil {
+            // Supersede any in-flight resize from the previous page before placing the drop target.
+            resizingTo = nil
+            NSAnimationContext.runAnimationGroup { context in
+                context.duration = 0
+                panel.animator().setFrame(initial, display: false)
+            }
+        }
+        panel.setFrame(initial, display: false)
         if !(panel.contentView is ShelfView) {
             let view = ShelfView(rootView: Dashboard(m: model))
             view.sizingOptions = []
             view.autoresizingMask = [.width, .height]
             panel.contentView = view
         }
-        if !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !panel.isVisible {
+        if fileY == nil && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion && !panel.isVisible {
             if model.fx.spring, let view = panel.contentView {
                 view.wantsLayer = true
                 let movement = CASpringAnimation(keyPath: "transform.translation.x")
-                movement.fromValue = -26
+                movement.fromValue = model.modes.right ? 26 : -26
                 movement.toValue = 0
                 movement.mass = 1
                 movement.stiffness = 370
@@ -372,17 +445,24 @@ final class ShelfView: NSHostingView<Dashboard> {
             panel.orderFrontRegardless()
         }
         panel.invalidateShadow()
+        model.presentation += 1
         #if !QA
             if timer == nil { watchMovement() }
         #endif
     }
 
     @objc func dismiss() {
+        fileEdge.clear()
+        releaseAt = nil
+        model.visible = false
+        model.drawer = nil
+        model.skipped.removeAll()
         panel.makeFirstResponder(nil)
         panel.orderOut(nil)
         model.scheduling = nil
         model.highlightedTask = nil
-        model.visible = false
+        model.since = Date()
+        model.expandedTasks = false
         model.highlightedResource = nil
         model.settings = nil
         model.stopMedia()
@@ -395,23 +475,81 @@ final class ShelfView: NSHostingView<Dashboard> {
         trigger.dismissed()
     }
 
+    @discardableResult
+    func showPocketForFile(on screen: NSScreen, at point: CGPoint) -> Bool {
+        guard model.allowsPocketDrop, model.preferredScreen.map({ $0 == screen }) ?? true,
+            model.drawer == nil || model.drawer == .tray
+        else { return false }
+        if panel.isVisible && model.drawer == .tray { return true }
+        model.drawer = .tray
+        model.waitingForFile = true
+        releaseAt = nil
+        show(on: screen, manual: false, fileY: point.y)
+        return true
+    }
+
+    // The drag pasteboard may still advertise the previous file after mouse-up.
+    // Use a fresh generation for the fast path and AppKit's draggingEntered for the actual target.
+    func trackFile(
+        at point: CGPoint, on screen: NSScreen?, pressed: Bool, now: TimeInterval,
+        board: NSPasteboard
+    ) -> Bool {
+        if !pressed {
+            if trackingPress {
+                lastDrag = board.changeCount
+                trackingPress = false
+                fileEdge.clear()
+            }
+            if model.waitingForFile {
+                if releaseAt == nil { releaseAt = now }
+                if now - (releaseAt ?? now) >= 0.25 { dismiss() }
+                return true
+            }
+            return false
+        }
+        trackingPress = true
+        releaseAt = nil
+        guard let screen, model.allowsPocketDrop,
+            model.drawer == nil || model.drawer == .tray
+        else {
+            fileEdge.clear()
+            return false
+        }
+        let strip = EdgeTrigger.fileStrip(screen: screen.frame, visible: screen.visibleFrame, right: model.modes.right)
+        if strip.insetBy(dx: -100, dy: 0).contains(point) {
+            fileEdge.arm(strip)
+            if strip.contains(point), board.changeCount != lastDrag, board.types?.contains(.fileURL) == true {
+                return showPocketForFile(on: screen, at: point)
+            }
+        } else {
+            fileEdge.clear()
+        }
+        return false
+    }
+
     @objc func tick() {
         let point = NSEvent.mouseLocation
         let now = ProcessInfo.processInfo.systemUptime
+        let pressed = NSEvent.pressedMouseButtons & 1 != 0
+        let screen = NSScreen.screens.first { $0.frame.contains(point) }
+        let allowed = model.preferredScreen.map { $0 == screen } ?? true
+        if trackFile(at: point, on: allowed ? screen : nil, pressed: pressed, now: now, board: dragBoard) { return }
         if !panel.isVisible {
             if point != previousPoint {
                 previousPoint = point
                 stationarySince = now
             }
-            let screen = NSScreen.screens.first { $0.frame.contains(point) }
-            if trigger.opens(point, on: screen?.frame, now: now), let screen {
+            if trigger.opens(point, on: allowed ? screen?.frame : nil, now: now, right: model.modes.right), let screen {
                 show(on: screen, manual: false)
-            } else if now - stationarySince > 0.5 {
+            } else if !pressed && now - stationarySince > 0.5 {
                 waitForMovement()
             }
             return
         }
-        if trigger.closes(point, panel: panel.frame, busy: model.busy || now < grace, now: now) {
+        if trigger.closes(
+            point, panel: panel.frame,
+            busy: (model.busy && !model.waitingForFile) || !trackingMenus.isEmpty || now < grace, now: now)
+        {
             dismiss()
         } else if now - lastPlayback >= 0.8 {
             lastPlayback = now

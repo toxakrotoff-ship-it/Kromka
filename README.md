@@ -8,6 +8,8 @@ Kromka is a native macOS sidebar. Hover halfway down the left edge of your scree
 
 [![Kromka Home and Tools with sample data](docs/preview.jpg)](https://toxakrotoff-ship-it.github.io/Kromka/?lang=en)
 
+- **[Pocket](https://toxakrotoff-ship-it.github.io/Kromka/guide/en/#pocket)** opens when you drag files to the screen edge. Press **⌃⌥⌘K** to open it or **⌃⌥⌘V** to add the clipboard contents. [Keyboard shortcuts](https://toxakrotoff-ship-it.github.io/Kromka/guide/en/#modes).
+- **[Projects](https://toxakrotoff-ship-it.github.io/Kromka/guide/en/#projects)** lets you save the next step and reopen your chosen apps, folders and links in one click. Choose **… → Projects** to get started.
 - **Home** brings together app and folder shortcuts, calendar events, playback controls, tasks and Mac usage. Try entering `Call tomorrow at 15:00 30 minutes before #Demo`. Kromka schedules a reminder for 14:30.
 - **Tools** shows clipboard history, Git changes, HTTPS and SSH status, and Bluetooth battery levels.
 - **Appearance** opens when you click the clock. Choose a theme, reorder widgets, change their size or hide the ones you don't use.

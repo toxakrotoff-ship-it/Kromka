@@ -12,6 +12,41 @@ To switch languages, choose **Language** from the menu bar or click the clock an
 
 Choose **User Guide** from Kromka’s menu bar icon to open this guide in the current app language.
 
+### Projects and the Now card
+
+In version 3.0 choose **… → Projects**, add a folder and use the sliders beside it to enter your next step. Choose Finder, Cursor if installed, Terminal, your site and HTTPS links. Resume launches the selected resources, falling back to Finder if none are selected. SSH always requires a manual connection.
+
+- Click a project name to filter tasks, or the small × next to it to return to all projects. New tasks belong to the selected project. An older task with no explicit assignment matches a tag only if the folder name is unique. Right-click a task title to change the assignment.
+- The Now card shows a single action. Join a recognised meeting from five minutes before its start. Click a confirmed site outage to retry or use the card menu to create a task. Repeating that action reuses an existing open task for the same site. A task card starts a 25-minute focus session. Hide any suggestion until the panel closes from the card menu.
+- **… → Search** finds tasks, saved folders and application shortcuts. Clipboard results require a query, active history and a visible clipboard widget.
+- **Availability history** stores up to 80 confirmed site and SSH changes. Durations run from confirmation until the first successful check. There are no samples while monitoring is paused. Muting banners leaves history active.
+
+### Pocket
+
+Click the tray icon to the left of Home or choose **… → Pocket**. Drag one or more files to the selected screen edge at any height within the work area. Pocket appears immediately. Drop on the panel or at the edge itself. Files stay in their original location. Move away or cancel the drag to dismiss the preview. Hover with an empty pointer near the middle of the edge to see the regular panel.
+
+- Click the dashed area to choose files in Finder, or the folder with a plus when Pocket has items. Recent downloads shows up to six items. macOS may ask for access to Downloads.
+- Paste adds copied files, images or text even when clipboard history is off. Type a note or link and press Return. Your draft and up to 32 items stay in memory until you quit Kromka. Adding an item again moves it to the top.
+- Drag an item to another app or click its copy icon. Use **…** on a row to remove the item, turn text into a task, or save a next step or HTTPS link to the selected project. Right-click clipboard entries to change text case, normalise spaces or add them to Pocket.
+- Recognise text locally, copy images, or export PNG up to 4096 pixels or JPEG up to 1600. Pick a new file name when saving.
+- Reveal files in Finder, copy them, or confirm a move to the selected project. ZIP accepts regular files with distinct names, excluding folders and symbolic links. AirDrop appears when the system service supports the selection.
+
+### Modes and actions
+
+Choose **… → Modes and actions**. Minimal, Personal, Work and Evening keep separate widget layouts. My panel restores your original layout. Choose either screen edge and a display for the next appearance.
+
+Expand **Keyboard shortcuts** to switch global shortcuts on or off individually. If a combination is unavailable, the others still work.
+
+- **⌃⌥⌘K** toggles Pocket.
+- **⌃⌥⌘V** adds copied files, images or text and shows Pocket. Clipboard history can stay off.
+- **⌃⌥⌘F** toggles search. **⌥⌘K** toggles the main panel. Both are optional.
+
+The two Pocket shortcuts start enabled. Pocket, paste and search shortcuts pause in private mode and during focus sessions.
+
+Enter an existing Apple Shortcut name. A separate toggle runs it whenever you resume any project. The Now card reports command completion. For external builds, choose an existing output file to monitor its modification date until you quit. A file change alone cannot establish build success.
+
+**… → Focus** starts a 15, 25 or 50 minute timer for the first unfinished task. Right-click a specific task to focus on it. This leaves macOS Focus unchanged. **Private mode** conceals the panel contents and pauses clipboard capture. Click the crossed-out eye to return. System banners and monitoring remain active. **Audio devices** switches the system output and microphone.
+
 ### Pages and widgets
 
 Use the buttons below the clock or swipe horizontally on the trackpad to switch between **Home** and **Tools**. The diagonal arrows enter **Mini Mode**, which keeps the clock, player and tasks. Click **All widgets** to return.
@@ -118,7 +153,7 @@ Click the sliders, then **Add project** to select one or more folders. They also
 
 The change count reflects uncommitted Git entries. **Ahead** counts local-only commits and **behind** counts commits only on the tracked remote branch, based on the last sync. Kromka never runs an automatic Git fetch. Hover for the branch and latest commit or choose size **L**.
 
-Sites are linked by folder name. The badge shows site, API or SSH availability. Without a site, a folder that matches a favourite SSH profile shows the status of its port. After upgrading from an older local build, you may need to link folders to sites again.
+Version 3.0 links sites by full folder path and migrates unique folder names automatically. The badge shows site, API or SSH availability. Without a site, a folder that matches a favourite SSH profile shows the status of its port. After upgrading from an older local build, you may need to link folders to sites again.
 
 ### Sites and PWAs
 

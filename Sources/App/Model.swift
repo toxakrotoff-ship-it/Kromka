@@ -17,6 +17,46 @@ import SwiftUI
             languageChanged()
         }
     }
+    @Published var drawer: Drawer? {
+        didSet {
+            if drawer != .tray { waitingForFile = false }
+            typing = false
+            if drawer == nil && oldValue != nil { refreshBoard() } else if drawer != nil { stopMedia() }
+        }
+    }
+    @Published var nowEnabled: Bool { didSet { defaults.set(nowEnabled, forKey: "now.enabled") } }
+    @Published var skipped = Set<NowAction>()
+    @Published var workspace: Workspace { didSet { defaults.writeJSON(workspace, forKey: Workspace.key) } }
+    @Published var expandedTasks = false
+    @Published var waitingForFile = false
+    @Published var tray = Tray()
+    @Published var pocketDraft = ""
+    @Published var processing = false
+    var updateHotkey: (PanelAction, Bool) -> Bool = { _, _ in false }
+    @Published var activeKeys = Set<PanelAction>()
+    @Published var unavailableKeys = Set<PanelAction>()
+    @Published var modes: Modes {
+        didSet { defaults.writeJSON(modes, forKey: Modes.key) }
+    }
+    @Published var runningCommand: String?
+    @Published var commandResult: String?
+    @Published var artifact: URL?
+    var checkingFile = false
+    var artifactDate: Date?
+    @Published var artifactChanged = false
+    var since = Date()
+    @Published var privacy = false {
+        didSet {
+            drawer = nil
+            settings = nil
+            editing = false
+            message = ""
+            typing = false
+            defaults.set(privacy, forKey: "privacy")
+            clips.start(!privacy && shows(.clipboard))
+            if privacy { stopMedia() } else { refreshBoard() }
+        }
+    }
     let alerts = TaskAlerts()
     let tools: ToolStore
     let clips: ClipStore
@@ -35,6 +75,10 @@ import SwiftUI
     @Published var shelf: Shelf {
         didSet {
             defaults.writeJSON(shelf, forKey: Self.storageKey)
+            if oldValue.folders != shelf.folders {
+                if let path = workspace.selected, !shelf.folders.contains(path) { workspace.select(nil) }
+                tools.migrateLinks(folders: shelf.folders)
+            }
             if oldValue.tasks != shelf.tasks {
                 alerts.sync(shelf.tasks, ask: !TaskAlert.upcoming(shelf.tasks, now: Date()).isEmpty)
             }
@@ -58,6 +102,7 @@ import SwiftUI
             }
         }
     }
+    @Published var presentation = 0
     @Published var visible = false
     @Published var settings: StyleTab? {
         didSet {
@@ -73,7 +118,9 @@ import SwiftUI
         didSet {
             guard appearance != oldValue else { return }
             appearance.save(defaults)
-            if appearance.panel.shows(.clipboard) != oldValue.panel.shows(.clipboard) { clips.start(shows(.clipboard)) }
+            if appearance.panel.shows(.clipboard) != oldValue.panel.shows(.clipboard) {
+                clips.start(!privacy && shows(.clipboard))
+            }
             if !active(.player) { stopMedia() }
             if !shows(.metrics) && oldValue.panel.shows(.metrics) {
                 sampled = Stats()
@@ -86,6 +133,7 @@ import SwiftUI
         editing = false
         typing = false
         scheduling = nil
+        drawer = nil
         settings = tab
     }
     let metrics = Metrics()
@@ -104,7 +152,7 @@ import SwiftUI
     let stream = MediaStream()
     var fit: (CGFloat, CGFloat) -> Void = { _, _ in }
     func startMedia() {
-        guard visible, settings == nil, active(.player) else { return }
+        guard visible, drawer == nil, settings == nil, active(.player) else { return }
         stream.start(artwork: fx.wantsArt) { [weak self] update in
             guard let self else { return }
             if self.media != update { self.media = update }
@@ -126,7 +174,7 @@ import SwiftUI
         })
     private var checkingPlayback = false
     func updatePlayback() {
-        guard visible, settings == nil, active(.player), !checkingPlayback else { return }
+        guard visible, drawer == nil, settings == nil, active(.player), !checkingPlayback else { return }
         checkingPlayback = true
         let players = playerIDs
         DispatchQueue.global(qos: .utility).async { [self] in
@@ -168,7 +216,7 @@ import SwiftUI
     @Published var calendarLabel = "Подключить календарь"
     var modal = false
     var hide: () -> Void = {}
-    var busy: Bool { modal || typing || editing || settings != nil || scheduling != nil }
+    var busy: Bool { drawer != nil || modal || typing || editing || settings != nil || scheduling != nil }
     private let events = EKEventStore()
     private var lastRefresh = Date.distantPast
     let players = ["/Applications/Helium.app", "/Applications/Spotify.app", "/Applications/Яндекс Музыка.app"]
@@ -176,6 +224,10 @@ import SwiftUI
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        privacy = defaults.bool(forKey: "privacy")
+        modes = defaults.readJSON(Modes.self, forKey: Modes.key) ?? Modes()
+        workspace = defaults.readJSON(Workspace.self, forKey: Workspace.key) ?? Workspace()
+        nowEnabled = defaults.object(forKey: "now.enabled") as? Bool ?? true
         let choice = AppLanguage.load(defaults)
         language = choice
         Localization.shared.select(choice)
@@ -186,6 +238,8 @@ import SwiftUI
         fx = Effects.load(defaults)
         icons.countLimit = 48
         shelf = defaults.readJSON(Shelf.self, forKey: Self.storageKey) ?? Shelf.initial()
+        if let path = workspace.selected, !shelf.folders.contains(path) { workspace.select(nil) }
+        tools.migrateLinks(folders: shelf.folders)
     }
 
     func select(app: Bool) {
@@ -301,8 +355,12 @@ import SwiftUI
 
     func refresh(force: Bool = false) {
         let now = Date()
-        guard settings == nil || settings == .effects else { return }
-        if active(.limits) && visible && settings == nil { limits.refresh() }
+        guard !privacy, drawer == nil, modes.focus == nil, settings == nil || settings == .effects else { return }
+        if (active(.limits) || (nowEnabled && workspace.selected != nil && shows(.limits))) && visible
+            && settings == nil
+        {
+            limits.refresh()
+        }
         if shows(.metrics), now.timeIntervalSince(diskRead) >= 15 {
             sampled.updateDisk()
             diskRead = now
@@ -311,7 +369,7 @@ import SwiftUI
             sampled.battery = fx.battery ? Battery.current() : nil
             metrics.value = sampled
         }
-        guard settings == nil && active(.calendar) else { return }
+        guard settings == nil && (active(.calendar) || (nowEnabled && shows(.calendar))) else { return }
         #if QA
             return
         #else
@@ -331,10 +389,16 @@ import SwiftUI
                 .sorted { $0.startDate < $1.startDate }
             let fmt = DateFormatter()
             fmt.dateFormat = "HH:mm"
-            agenda = list.prefix(6).map {
+            let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue)
+            agenda = list.prefix(12).map {
                 let time =
                     $0.isAllDay ? tr("Весь день") : ($0.startDate < now ? tr("Сейчас") : fmt.string(from: $0.startDate))
-                return AgendaRow(time: time, title: $0.title ?? tr("Событие"))
+                let text = [$0.url?.absoluteString, $0.location, $0.notes].compactMap { $0 }.joined(separator: " ")
+                let join = detector?.matches(in: text, range: NSRange(text.startIndex..., in: text))
+                    .compactMap { $0.url.flatMap { AgendaRow.meetingURL($0.absoluteString) } }.first
+                return AgendaRow(
+                    time: time, title: $0.title ?? tr("Событие"), start: $0.isAllDay ? nil : $0.startDate,
+                    end: $0.endDate, join: join)
             }
         #endif
     }
