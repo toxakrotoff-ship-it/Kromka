@@ -6,6 +6,13 @@ struct Endpoints: Codable, Equatable {
     var links: [String: String] = [:]
     var monitor = true
     var sshMonitor = true
+
+    mutating func addSite(_ input: String, project: String?) -> String? {
+        guard let key = SiteProbe.endpoint(input), !hosts.contains(key) else { return nil }
+        hosts.append(key)
+        if let project { links[project] = key }
+        return key
+    }
 }
 
 @MainActor final class ToolStore: ObservableObject {

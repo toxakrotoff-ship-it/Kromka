@@ -10,6 +10,8 @@ Move the pointer to the middle of the left edge of your display and hold it ther
 
 To switch languages, choose **Language** from the menu bar or click the clock and choose **Panel → Language**. **Use macOS** follows the order of your preferred languages. macOS uses its own language settings for system permission prompts.
 
+Choose **User Guide** from Kromka’s menu bar icon to open this guide in the current app language.
+
 ### Pages and widgets
 
 Use the buttons below the clock or swipe horizontally on the trackpad to switch between **Home** and **Tools**. The diagonal arrows enter **Mini Mode**, which keeps the clock, player and tasks. Click **All widgets** to return.
@@ -112,9 +114,11 @@ Open **Tools** and click the sliders in the relevant widget to configure it. The
 
 ### Project status
 
-Add project folders on **Home**. The change count reflects uncommitted Git entries. **Ahead** counts local-only commits and **behind** counts commits only on the tracked remote branch, based on the last sync. Kromka never runs an automatic Git fetch. Hover for the branch and latest commit or choose size **L**.
+Click the sliders, then **Add project** to select one or more folders. They also appear on **Home**. Click **Add site**, select a project or leave **No project** selected, enter a domain and click **Add**. To use an existing site, select it next to the project under **Linked sites**.
 
-Use the sliders to link a folder name to a site. The badge shows site, API or SSH availability. Without a site, a folder that matches a favourite SSH profile shows the status of its port. After upgrading from an older local build, you may need to link folders to sites again.
+The change count reflects uncommitted Git entries. **Ahead** counts local-only commits and **behind** counts commits only on the tracked remote branch, based on the last sync. Kromka never runs an automatic Git fetch. Hover for the branch and latest commit or choose size **L**.
+
+Sites are linked by folder name. The badge shows site, API or SSH availability. Without a site, a folder that matches a favourite SSH profile shows the status of its port. After upgrading from an older local build, you may need to link folders to sites again.
 
 ### Sites and PWAs
 

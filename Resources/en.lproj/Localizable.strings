@@ -3,6 +3,7 @@
 "Показать у левого края" = "Show at Left Edge";
 "Мини-режим" = "Mini Mode";
 "Оформление…" = "Appearance…";
+"Руководство" = "User Guide";
 "Тестовое уведомление" = "Test Notification";
 "Выйти из Кромки" = "Quit Kromka";
 "Стекло" = "Glass";
@@ -199,7 +200,11 @@
 "Настроить" = "Configure";
 "Обновляю…" = "Refreshing…";
 "Нет подключённых устройств" = "No connected devices";
-"Добавь папку на главном экране" = "Add a folder on the Home page";
+"Добавить проект" = "Add project";
+"Добавить сайт" = "Add site";
+"Без привязки" = "No project";
+"Проект" = "Project";
+"Сайт добавлен · %@" = "Site added · %@";
 "Настрой список через ползунки" = "Use the sliders button to set up the list";
 "Ещё %@" = "Show %@ more";
 "Сайт" = "Site";

@@ -59,6 +59,7 @@ final class ShelfView: NSHostingView<Dashboard> {
         private let updates = UpdateMenu()
     #endif
     private var item: NSStatusItem?
+    var openGuideURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
     private var trigger = EdgeTrigger()
     private let beacon = EdgeBeacon()
     private var timer: Timer?
@@ -182,6 +183,9 @@ final class ShelfView: NSHostingView<Dashboard> {
         let languageItem = menu.addItem(withTitle: tr("Язык"), action: nil, keyEquivalent: "")
         languageItem.image = NSImage(systemSymbolName: "globe", accessibilityDescription: nil)
         languageItem.submenu = languages
+        let guide = menu.addItem(withTitle: tr("Руководство"), action: #selector(openGuide), keyEquivalent: "")
+        guide.target = self
+        guide.image = NSImage(systemSymbolName: "book", accessibilityDescription: nil)
         menu.addItem(withTitle: tr("Тестовое уведомление"), action: #selector(TaskAlerts.preview), keyEquivalent: "")
             .target = model.alerts
         #if KROMKA_RELEASE
@@ -196,6 +200,12 @@ final class ShelfView: NSHostingView<Dashboard> {
     @objc private func chooseLanguage(_ sender: NSMenuItem) {
         guard let key = sender.representedObject as? String, let language = AppLanguage(rawValue: key) else { return }
         model.language = language
+    }
+
+    @objc private func openGuide() {
+        let language = Localization.shared.language.rawValue
+        guard let url = URL(string: "https://toxakrotoff-ship-it.github.io/Kromka/guide/\(language)/") else { return }
+        openGuideURL(url)
     }
 
     @objc private func toggleMini() {

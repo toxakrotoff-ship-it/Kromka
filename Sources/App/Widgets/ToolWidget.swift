@@ -8,6 +8,11 @@ struct ToolWidget: View {
     let tint: Color
     @State private var config = false
     @State private var host = ""
+    @State private var addingSite = false
+    @State private var choosingFolder = false
+    @State private var linkPath = ""
+    @State private var addedHost = ""
+    @FocusState private var editingHost: Bool
     @State private var expanded = false
     private var paths: [String] { m.shelf.folders }
     private var busy: Bool { store.fetching.contains(section) }
@@ -63,9 +68,15 @@ struct ToolWidget: View {
                     } label: {
                         Image(systemName: "slider.horizontal.3").frame(width: 23, height: 22)
                     }.help(tr("Настроить")).popover(isPresented: $config) {
-                        setup.padding(14).frame(width: 300).preferredColorScheme(.dark)
-                    }.onChange(of: config) { _, value in m.modal = value }
-                        .onDisappear { if config { m.modal = false } }
+                        setup.padding(14).frame(width: section == .git ? 332 : 300).preferredColorScheme(.dark)
+                    }.onChange(of: config) { _, value in
+                        m.modal = value || choosingFolder
+                        if !value && !choosingFolder {
+                            addedHost = ""
+                            linkPath = ""
+                            addingSite = false
+                        }
+                    }.onDisappear { if config { m.modal = false } }
                 }
             }
             if data.isEmpty {
@@ -74,8 +85,7 @@ struct ToolWidget: View {
                         ? tr("Обновляю…")
                         : section == .devices
                             ? tr("Нет подключённых устройств")
-                            : section == .git
-                                ? tr("Добавь папку на главном экране") : tr("Настрой список через ползунки")
+                            : tr("Настрой список через ползунки")
                 )
                 .font(.caption).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -265,11 +275,73 @@ struct ToolWidget: View {
         }.padding(.vertical, size.pick(0, 2, 4)).help(item.name)
     }
     private func addSite() {
-        guard let key = SiteProbe.endpoint(host), !store.endpoints.hosts.contains(key) else { return }
-        store.endpoints.hosts.append(key)
+        let project = paths.contains(linkPath) ? Shelf.label(linkPath) : nil
+        guard let key = store.endpoints.addSite(host, project: project) else { return }
+        if section == .git { addedHost = key }
         host = ""
+        addingSite = false
+        linkPath = ""
         store.reload(.web, force: true)
     }
+
+    @ViewBuilder private var siteEntry: some View {
+        HStack {
+            TextField(tr("Домен или URL с путём"), text: $host).focused($editingHost).onSubmit { addSite() }
+            Button(tr("Добавить")) { addSite() }
+                .disabled(SiteProbe.endpoint(host).map { store.endpoints.hosts.contains($0) } ?? true)
+        }
+        if !host.isEmpty {
+            if let key = SiteProbe.endpoint(host) {
+                if store.endpoints.hosts.contains(key) { Text(tr("Уже есть в списке")).font(.caption) }
+            } else {
+                Text(tr("Укажи домен или HTTPS-адрес без пароля, ? и #")).font(.caption).foregroundStyle(
+                    .orange)
+            }
+        }
+    }
+
+    private func chooseProject() {
+        let previous = paths
+        choosingFolder = true
+        m.select(app: false)
+        // The system folder picker can dismiss the transient popover.
+        choosingFolder = false
+        config = true
+        m.modal = true
+        guard paths != previous else { return }
+        expanded = true
+        store.reload(.git, paths: paths)
+    }
+
+    @ViewBuilder private var projectActions: some View {
+        HStack {
+            Button(action: chooseProject) {
+                Label(tr("Добавить проект"), systemImage: "plus").frame(maxWidth: .infinity)
+            }
+            Button {
+                addingSite.toggle()
+                addedHost = ""
+                host = ""
+                linkPath = ""
+            } label: {
+                Label(addingSite ? tr("Отмена") : tr("Добавить сайт"), systemImage: addingSite ? "xmark" : "plus")
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        if addingSite {
+            if !paths.isEmpty {
+                Picker(tr("Проект"), selection: $linkPath) {
+                    Text(tr("Без привязки")).tag("")
+                    ForEach(paths, id: \.self) { path in Text(Shelf.label(path)).tag(path) }
+                }
+            }
+            siteEntry.onAppear { editingHost = true }
+        } else if !addedHost.isEmpty {
+            Label(tr("Сайт добавлен · %@", addedHost), systemImage: "checkmark.circle")
+                .font(.caption).lineLimit(1).truncationMode(.middle)
+        }
+    }
+
     private var setup: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
@@ -287,23 +359,12 @@ struct ToolWidget: View {
                         "Изменения ещё не вошли в коммит. Коммиты к отправке есть только локально, к получению — только в удалённой ветке по данным последней синхронизации Git."
                     )
                 ).font(.caption).fixedSize(horizontal: false, vertical: true)
-                Text(tr("Связанные сайты")).fontWeight(.medium)
+                projectActions
+                if !paths.isEmpty { Text(tr("Связанные сайты")).fontWeight(.medium) }
             }
             if section == .web {
                 Toggle(tr("Проверять каждые 5 минут"), isOn: $store.endpoints.monitor)
-                HStack {
-                    TextField(tr("Домен или URL с путём"), text: $host).onSubmit { addSite() }
-                    Button(tr("Добавить")) { addSite() }
-                        .disabled(SiteProbe.endpoint(host).map { store.endpoints.hosts.contains($0) } ?? true)
-                }
-                if !host.isEmpty {
-                    if let key = SiteProbe.endpoint(host) {
-                        if store.endpoints.hosts.contains(key) { Text(tr("Уже есть в списке")).font(.caption) }
-                    } else {
-                        Text(tr("Укажи домен или HTTPS-адрес без пароля, ? и #")).font(.caption).foregroundStyle(
-                            .orange)
-                    }
-                }
+                siteEntry
             }
             if section == .web || section == .ssh {
                 Toggle(
@@ -325,50 +386,70 @@ struct ToolWidget: View {
                 .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 AlertAccessForMonitor(alerts: m.alerts)
             }
-            ScrollView {
-                VStack(alignment: .leading, spacing: 9) {
-                    if section == .git {
-                        ForEach(paths, id: \.self) { path in
-                            let name = Shelf.label(path)
-                            Picker(
-                                name,
-                                selection: Binding(
-                                    get: { store.endpoints.links[name] ?? "" },
-                                    set: { store.endpoints.links[name] = $0.isEmpty ? nil : $0 })
-                            ) {
-                                Text(tr("Без сайта")).tag("")
-                                ForEach(store.endpoints.hosts, id: \.self) { Text($0).tag($0) }
-                            }
-                        }
-                    } else if section == .ssh {
-                        ForEach(store.aliases, id: \.self) { key in
-                            Toggle(
-                                key,
-                                isOn: Binding(
-                                    get: { store.endpoints.favorites.contains(key) },
-                                    set: { enabled in
-                                        if enabled {
-                                            store.endpoints.favorites.append(key)
-                                        } else {
-                                            store.endpoints.favorites.removeAll { $0 == key }
-                                        }
-                                    }))
-                        }
-                    } else {
-                        ForEach(store.endpoints.hosts, id: \.self) { key in
-                            HStack {
-                                Text(SiteProbe.label(key)).lineLimit(1).truncationMode(.middle).help(key)
-                                Spacer()
-                                Button(tr("Убрать")) {
-                                    store.endpoints.hosts.removeAll { $0 == key }
-                                    store.endpoints.links = store.endpoints.links.filter { $0.value != key }
-                                }
+            if section == .git {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 9) {
+                            projectLinks
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .frame(height: CGFloat(min(7, paths.count)) * 29)
+                    .onChange(of: paths, initial: true) { _, folders in
+                        if expanded, let last = folders.last { proxy.scrollTo(last, anchor: .bottom) }
+                    }
+                }
+            } else {
+                otherSettings
+            }
+        }.buttonStyle(.bordered).controlSize(.small)
+    }
+
+    private var projectLinks: some View {
+        ForEach(paths, id: \.self) { path in
+            let name = Shelf.label(path)
+            Picker(
+                name,
+                selection: Binding(
+                    get: { store.endpoints.links[name] ?? "" },
+                    set: { store.endpoints.links[name] = $0.isEmpty ? nil : $0 })
+            ) {
+                Text(tr("Без сайта")).tag("")
+                ForEach(store.endpoints.hosts, id: \.self) { Text($0).tag($0) }
+            }.id(path)
+        }
+    }
+
+    private var otherSettings: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 9) {
+                if section == .ssh {
+                    ForEach(store.aliases, id: \.self) { key in
+                        Toggle(
+                            key,
+                            isOn: Binding(
+                                get: { store.endpoints.favorites.contains(key) },
+                                set: { enabled in
+                                    if enabled {
+                                        store.endpoints.favorites.append(key)
+                                    } else {
+                                        store.endpoints.favorites.removeAll { $0 == key }
+                                    }
+                                }))
+                    }
+                } else {
+                    ForEach(store.endpoints.hosts, id: \.self) { key in
+                        HStack {
+                            Text(SiteProbe.label(key)).lineLimit(1).truncationMode(.middle).help(key)
+                            Spacer()
+                            Button(tr("Убрать")) {
+                                store.endpoints.hosts.removeAll { $0 == key }
+                                store.endpoints.links = store.endpoints.links.filter { $0.value != key }
                             }
                         }
                     }
-                }.frame(maxWidth: .infinity, alignment: .leading)
-            }.frame(height: 182)
-        }.buttonStyle(.bordered).controlSize(.small)
+                }
+            }.frame(maxWidth: .infinity, alignment: .leading)
+        }.frame(height: 182)
     }
 }
 

@@ -8,7 +8,28 @@ final class TestDefaults: UserDefaults {
 }
 
 extension App {
+    private func verifyGuideMenu() {
+        let original = openGuideURL
+        defer { openGuideURL = original }
+        let system = AppLanguage.system.resolved()
+        for choice in [AppLanguage.ru, .en, .system] {
+            model.language = choice
+            let language = choice == .system ? system : choice
+            let title = language == .ru ? "Руководство" : "User Guide"
+            let menu = statusMenu()
+            let index = menu.indexOfItem(withTitle: title)
+            precondition(index >= 0)
+            var opened: URL?
+            openGuideURL = { opened = $0 }
+            menu.performActionForItem(at: index)
+            let expected = "https://toxakrotoff-ship-it.github.io/Kromka/guide/\(language.rawValue)/"
+            precondition(opened?.absoluteString == expected)
+        }
+        print("PASS user guide menu title and URL in Russian, English and system mode")
+    }
+
     func runChecks() {
+        verifyGuideMenu()
         model.language = .ru
         let selection = statusMenu().item(withTitle: "Язык")!.submenu!
         selection.performActionForItem(at: selection.indexOfItem(withTitle: "English"))
@@ -26,6 +47,7 @@ extension App {
             }
         }
         print("PASS SSH layout, all favorites in order across S/M/L, zero to 24 profiles")
+        verifyProjectSites()
         verifyResourceBanners()
         precondition(Playback.isPlayback("Video Wake Lock") && Playback.isPlayback("Playing audio"))
         precondition(!Playback.isPlayback("PreventUserIdleSystemSleep"))
@@ -35,6 +57,20 @@ extension App {
         model.clips.enabled = true
         model.shelf.folders = ["Demo", "Sandbox", "Docs", "Design", "Library", "Projects"].map { "/tmp/" + $0 }
         collect(remaining: Int(ProcessInfo.processInfo.environment["QA_SAMPLES"] ?? "2") ?? 2)
+    }
+
+    private func verifyProjectSites() {
+        let data = TestDefaults(suiteName: "Kromka.QA.projects." + UUID().uuidString)!
+        let store = ToolStore(defaults: data)
+        precondition(tr("Добавить проект") == "Add project" && tr("Добавить сайт") == "Add site")
+        precondition(store.endpoints.addSite("https://Example.org/", project: "Demo") == "example.org")
+        precondition(store.endpoints.addSite("example.org", project: "Other") == nil)
+        precondition(store.endpoints.addSite("http://example.net", project: "Demo") == nil)
+        precondition(store.endpoints.addSite("example.net/status", project: nil) == "example.net/status")
+        let restored = ToolStore(defaults: data)
+        precondition(restored.endpoints.hosts == ["example.org", "example.net/status"])
+        precondition(restored.endpoints.links == ["Demo": "example.org"])
+        print("PASS project site linking, validation, duplicates, persistence and English labels")
     }
 
     private func verifyResourceBanners() {
