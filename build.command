@@ -9,7 +9,8 @@ case "${1:-}" in
     *) echo "Usage: ./build.command [--universal | --qa]" >&2; exit 2 ;;
 esac
 mkdir -p build
-temp=$(mktemp -d "$PWD/build/.Kromka.XXXXXXXX")
+# Synced folders can add FinderInfo to unsigned bundles and break codesign.
+temp=$(mktemp -d "${TMPDIR:-/tmp}/Kromka.XXXXXXXX")
 trap 'rm -rf -- "$temp"' EXIT
 minimum=$(plutil -extract LSMinimumSystemVersion raw Info.plist)
 flags=(-swift-version 5 -module-cache-path "$PWD/build/cache")
@@ -33,8 +34,8 @@ mkdir -p "$bundle/Contents/MacOS" "$bundle/Contents/Resources" "$temp/Kromka.ico
 swiftc "${flags[@]}" Icon.swift -o "$temp/icon"
 "$temp/icon" "$temp/Kromka.iconset"
 iconutil -c icns "$temp/Kromka.iconset" -o "$bundle/Contents/Resources/Kromka.icns"
-cp Info.plist "$bundle/Contents/"
-cp LICENSE "$bundle/Contents/Resources/"
+cp -X Info.plist "$bundle/Contents/"
+cp -X LICENSE "$bundle/Contents/Resources/"
 
 binaries=()
 for cpu in "${archs[@]}"; do
@@ -59,5 +60,6 @@ if [[ -e "$output" || -L "$output" ]]; then
     mv "$output" "$previous/"
     echo "Previous build: $previous/Кромка.app"
 fi
-mv "$bundle" "$output"
+ditto --norsrc --noextattr "$bundle" "$output"
+codesign --verify --all-architectures "$output"
 echo "Built: $output"
